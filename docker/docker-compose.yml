@@ -1,0 +1,18 @@
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: email_mgmt
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-change-me}
+    volumes: [dbdata:/var/lib/mysql]
+    healthcheck:
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  api:
+    ports: ["8080:8080"]
+    volumes: [storage:/data/storage]
+  worker:
+    volumes: [storage:/data/storage]
+    depends_on: { db: { condition: service_healthy }, api: { condition: service_started } }
+    command: ["sh", "-c", "until python -m scripts.migrate; do sleep 3; done; python -m eam.worker"]

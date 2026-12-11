@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hướng dẫn chạy thử – Hệ thống quản lý tài khoản email sinh viên</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2433; --muted:#5b6475; --line:#e3e6ec; --accent:#1f5fbf; --ok:#1b8a4b; --okbg:#eaf6ef; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.6 "Segoe UI", system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:12px 24px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; flex:1 1 300px; }
+  .bar { flex:1 1 220px; height:10px; background:var(--line); border-radius:6px; overflow:hidden; }
+  .bar > div { height:100%; width:0; background:var(--ok); transition:width .2s; }
+  #count { font-variant-numeric:tabular-nums; color:var(--muted); min-width:90px; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); border-radius:6px; padding:5px 12px; cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  main { max-width:920px; margin:0 auto; padding:24px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 22px; margin-bottom:18px; }
+  h2 { font-size:18px; margin:0 0 10px; display:flex; justify-content:space-between; gap:12px; }
+  h2 small { font-weight:400; color:var(--muted); font-size:13px; }
+  h3 { font-size:15px; margin:16px 0 6px; }
+  p, li { margin:4px 0; }
+  .muted { color:var(--muted); }
+  code { font-family:Consolas, monospace; font-size:13px; background:#f0f2f5; padding:1px 5px; border-radius:4px; }
+  pre { background:#f0f2f5; padding:10px 12px; border-radius:6px; overflow:auto; }
+  table { border-collapse:collapse; width:100%; margin:8px 0; font-size:14px; }
+  th, td { border:1px solid var(--line); padding:6px 9px; text-align:left; vertical-align:top; }
+  th { background:#f3f5f8; }
+  .note { border-left:4px solid var(--accent); background:#eef4fc; padding:8px 12px; border-radius:4px; margin:10px 0; font-size:14px; }
+  .step { display:grid; grid-template-columns:28px 1fr; gap:4px 10px; padding:10px 8px; border-top:1px solid var(--line); cursor:pointer; border-radius:6px; }
+  .step:first-of-type { border-top:none; }
+  .step:hover { background:#fafbfc; }
+  .step input { width:20px; height:20px; margin-top:2px; cursor:pointer; accent-color:var(--ok); }
+  .step.done { background:var(--okbg); }
+  .step.done .title { text-decoration:line-through; color:var(--muted); }
+  .title { font-weight:600; }
+  .row { grid-column:2; }
+  .lbl { display:inline-block; min-width:92px; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); }
+  .lbl.ok { color:var(--ok); }
+  .row ul { margin:2px 0 0 92px; padding-left:18px; }
+  @media print { header { position:static; } button { display:none; } section { break-inside:avoid; } body { background:#fff; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hướng dẫn chạy thử từ đầu đến cuối</h1>
+  <div class="bar"><div id="fill"></div></div>
+  <button id="reset" title="Bỏ toàn bộ dấu tick để chạy lại">Chạy lại từ đầu</button>
+  <button onclick="window.print()">In / Lưu PDF</button>
+</header>
+<main>
+
+<section>
+  <p>Kịch bản <b>bấm thử bằng tay</b> trên giao diện, đi hết luồng nghiệp vụ: khởi tạo, bảo lưu, thu hồi, gửi thông báo PL.01 và xem hồ sơ công việc. Khoảng 20 phút là chạy hết. Cách cài đặt và khởi động hệ thống nằm trong <code>README.md</code>.</p>
+  <p class="muted">Bấm vào một bước để tick khi bước đó đúng. Trình duyệt tự nhớ các ô đã tick.</p>
+</section>
+
+<section>
+  <h2>0. Chuẩn bị</h2>
+  <h3>0.1. Khởi động trên CSDL trống</h3>
+  <p>Email trong các file thử được tính sẵn cho CSDL <b>trống</b>. Vì vậy hãy làm sạch dữ liệu trước khi chạy thử.</p>
+  <table>
+    <tr><th>Cách chạy</th><th>Làm sạch dữ liệu</th></tr>
+  </table>
+  <p class="muted">Không chạy hai cách cùng lúc, vì cả hai đều dùng cổng 8080.</p>
+
+  <h3>0.2. Bộ file thử</h3>
+  <p>Nằm trong thư mục <code>samples/</code>. Nếu thiếu, tạo lại bằng: <code>cd backend-python</code> rồi <code>.venv\Scripts\python -m scripts.make_samples</code></p>
+  <table>
+    <tr><th>File</th><th>Bước</th><th>Nội dung</th></tr>
+    <tr><td><code>samples/M01_mau.xlsx</code></td><td>2.3</td><td>10 sinh viên hợp lệ</td></tr>
+    <tr><td><code>thu-nghiem/M01_co_loi.xlsx</code></td><td>2.1</td><td>4 dòng lỗi: CCCD sai, thiếu họ tên, trùng mã SV, SĐT sai</td></tr>
+    <tr><td><code>thu-nghiem/M01_sai_cot.xlsx</code></td><td>2.2</td><td>Không đúng mẫu M.01</td></tr>
+    <tr><td><code>thu-nghiem/M02_bao_luu.xlsx</code></td><td>3</td><td>2 email: <code>an.nv24@…</code>, <code>binh.tt24@…</code></td></tr>
+    <tr><td><code>thu-nghiem/M02_thu_hoi.xlsx</code></td><td>4</td><td>3 email: <code>chau.lm24@…</code>, <code>dung.pq24@…</code>, <code>ha.ht24@…</code></td></tr>
+    <tr><td><code>thu-nghiem/M02_co_loi.xlsx</code></td><td>4.1</td><td>Email sai miền, email trùng, email không tồn tại</td></tr>
+    <tr><td><code>thu-nghiem/QD_mau.pdf</code></td><td>3, 4</td><td>Quyết định giả để đính kèm</td></tr>
+  </table>
+
+  <h3>0.3. Tài khoản cán bộ</h3>
+  <table>
+    <tr><th>Địa chỉ</th><td><a href="http://localhost:8080" target="_blank">http://localhost:8080</a></td></tr>
+    <tr><th>Email</th><td><code>canbo@daihocyhanoi.edu.vn</code></td></tr>
+    <tr><th>Mật khẩu</th><td><code>Passw0rd!</code></td></tr>
+  </table>
+</section>
+
+<section data-part="1">
+  <h2>1. Đăng nhập và phân quyền <small></small></h2>
+  <div class="step" data-id="1.1"><input type="checkbox"><div class="title">1.1. Đăng nhập sai mật khẩu</div>
+    <div class="row"><span class="lbl">Làm</span>Nhập email đúng nhưng mật khẩu <code>abc12345</code>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Hệ thống báo lỗi đăng nhập và vẫn ở trang đăng nhập.</div></div>
+  <div class="step" data-id="1.2"><input type="checkbox"><div class="title">1.2. Đăng nhập đúng</div>
+    <div class="row"><span class="lbl">Làm</span>Đăng nhập bằng tài khoản ở mục 0.3.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Vào trang <b>Tổng quan</b>. Menu có Tổng quan, Khởi tạo, Bảo lưu, Thu hồi, Tài khoản, Hồ sơ công việc.</div></div>
+  <div class="step" data-id="1.3"><input type="checkbox"><div class="title">1.3. Xem Tổng quan khi chưa có dữ liệu</div>
+    <div class="row"><span class="lbl">Làm</span>Nhìn trang Tổng quan.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Mọi số đếm tài khoản đều bằng 0, có dòng "Không có tác vụ nào đang chạy".</div></div>
+</section>
+
+<section data-part="2">
+  <h2>2. Khởi tạo tài khoản (mẫu M.01) <small></small></h2>
+  <p class="muted">Vào menu <b>Khởi tạo</b>.</p>
+  <div class="step" data-id="2.0"><input type="checkbox"><div class="title">2.0. Tải mẫu</div>
+    <div class="row"><span class="lbl">Làm</span>Bấm liên kết tải mẫu M.01.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Tải về <code>M.01.xlsx</code>, tiêu đề gồm Mã sinh viên, Họ và tên, CCCD, Niên khóa, Số điện thoại.</div></div>
+  <div class="step" data-id="2.1"><input type="checkbox"><div class="title">2.1. Tải file có lỗi</div>
+    <div class="row"><span class="lbl">Làm</span>Chọn <code>M01_co_loi.xlsx</code>, bấm <b>Kiểm tra tệp</b>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span><b>1 dòng hợp lệ, 4 dòng lỗi</b>:
+      <ul><li>Dòng 3: CCCD phải đủ 12 chữ số.</li><li>Dòng 4: Họ và tên đang để trống.</li><li>Dòng 2 và 5: trùng mã sinh viên <code>20250001</code>.</li><li>Dòng 6: Số điện thoại sai định dạng.</li><li>Có dòng nhắc "Còn dòng lỗi…", nút xác nhận bị mờ, <b>không bấm được</b>.</li></ul></div></div>
+  <div class="step" data-id="2.2"><input type="checkbox"><div class="title">2.2. Tải file sai mẫu</div>
+    <div class="row"><span class="lbl">Làm</span>Bấm <b>Tải lại tệp khác</b>, chọn <code>M01_sai_cot.xlsx</code>, bấm <b>Kiểm tra tệp</b>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Báo tệp không đúng mẫu (lỗi E-COLUMN), nêu các cột còn thiếu.</div></div>
+  <div class="step" data-id="2.3"><input type="checkbox"><div class="title">2.3. Tải file hợp lệ và xem trước</div>
+    <div class="row"><span class="lbl">Làm</span>Chọn <code>samples/M01_mau.xlsx</code>, bấm <b>Kiểm tra tệp</b>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span><b>10/10 dòng hợp lệ</b>, mỗi dòng có dấu ✓ Hợp lệ. (Bảng xem trước không hiện cột Số điện thoại; trường này không bắt buộc nhưng vẫn được lưu.)</div></div>
+  <div class="step" data-id="2.4"><input type="checkbox"><div class="title">2.4. Xác nhận và tạo tài khoản</div>
+    <div class="row"><span class="lbl">Làm</span>Bấm <b>Xác nhận và tạo tài khoản</b>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Hiện tiến độ "Đang thực hiện", vài giây sau báo hoàn tất.</div></div>
+  <div class="step" data-id="2.5"><input type="checkbox"><div class="title">2.5. Kiểm tra trang Tài khoản</div>
+    <div class="row"><span class="lbl">Làm</span>Vào menu <b>Tài khoản</b>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>10 tài khoản <b>Đang hoạt động</b> (ACTIVE). Email sinh theo họ tên, ví dụ <code>an.nv24@daihocyhanoi.edu.vn</code> cho Nguyễn Văn An, khóa 2024.</div></div>
+  <div class="step" data-id="2.6"><input type="checkbox"><div class="title">2.6. Nhập trùng</div>
+    <div class="row"><span class="lbl">Làm</span>Vào <b>Khởi tạo</b>, tải lại <code>M01_mau.xlsx</code>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Cả 10 dòng báo <b>E-EXISTS</b> (sinh viên đã có tài khoản), không cho xác nhận.</div></div>
+</section>
+
+<section data-part="3">
+  <h2>3. Bảo lưu tài khoản (M.02, bắt buộc có Quyết định) <small></small></h2>
+  <p class="muted">Vào menu <b>Bảo lưu</b>.</p>
+  <div class="step" data-id="3.1"><input type="checkbox"><div class="title">3.1. Thiếu Quyết định</div>
+    <div class="row"><span class="lbl">Làm</span>Chọn <code>M02_bao_luu.xlsx</code>, <b>không</b> đính kèm PDF, bấm <b>Kiểm tra tệp</b>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Hệ thống yêu cầu phải có Quyết định, kèm số và ngày Quyết định.</div></div>
+  <div class="step" data-id="3.2"><input type="checkbox"><div class="title">3.2. Đủ thông tin</div>
+    <div class="row"><span class="lbl">Làm</span>Chọn <code>M02_bao_luu.xlsx</code>, đính kèm <code>QD_mau.pdf</code>, nhập Số Quyết định <code>01/QĐ-ĐHYHN</code> và ngày, bấm <b>Kiểm tra tệp</b>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>2/2 dòng hợp lệ.</div></div>
+  <div class="step" data-id="3.3"><input type="checkbox"><div class="title">3.3. Xác nhận</div>
+    <div class="row"><span class="lbl">Làm</span>Bấm <b>Xác nhận và bảo lưu</b>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Báo hoàn tất.</div></div>
+  <div class="step" data-id="3.4"><input type="checkbox"><div class="title">3.4. Kiểm tra trạng thái</div>
+    <div class="row"><span class="lbl">Làm</span>Vào <b>Tài khoản</b>, tìm <code>an.nv24</code>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span><code>an.nv24</code> và <code>binh.tt24</code> ở trạng thái <b>Bảo lưu</b> (PRESERVED).</div></div>
+</section>
+
+<section data-part="4">
+  <h2>4. Thu hồi tài khoản (M.02, Quyết định không bắt buộc) <small></small></h2>
+  <p class="muted">Vào menu <b>Thu hồi</b>, bấm <b>+ Tải danh sách thu hồi mới</b>.</p>
+  <div class="step" data-id="4.1"><input type="checkbox"><div class="title">4.1. Tải file có lỗi</div>
+    <div class="row"><span class="lbl">Làm</span>Chọn <code>M02_co_loi.xlsx</code>, bấm <b>Kiểm tra tệp</b>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>3 loại lỗi:
+      <ul><li>Dòng 2: email không thuộc miền <code>@daihocyhanoi.edu.vn</code>.</li><li>Dòng 3 và 4: trùng email <code>huy.vd24@…</code>.</li><li>Dòng 5: không tìm thấy tài khoản (E-NOT-FOUND).</li></ul></div></div>
+  <div class="step" data-id="4.2"><input type="checkbox"><div class="title">4.2. Tải file hợp lệ</div>
+    <div class="row"><span class="lbl">Làm</span>Bấm <b>Tải lại tệp khác</b>, chọn <code>M02_thu_hoi.xlsx</code> (đính kèm <code>QD_mau.pdf</code> hoặc bỏ qua).</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>3/3 dòng hợp lệ.</div></div>
+  <div class="step" data-id="4.6"><input type="checkbox"><div class="title">4.6. Kiểm tra trạng thái</div>
+    <div class="row"><span class="lbl">Làm</span>Vào <b>Tài khoản</b>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span><code>chau.lm24</code>, <code>dung.pq24</code>, <code>ha.ht24</code> ở trạng thái <b>Chờ xóa</b> (PENDING_DELETION).</div></div>
+  Việc xóa tài khoản do worker tự chạy mỗi ngày khi đến ngày xóa dự kiến. Khi chạy thử không thể chờ 30 ngày; phần xóa đã có kiểm thử tự động (mục 7).</div>
+</section>
+
+<section data-part="5">
+  <h2>5. Tổng quan và hồ sơ công việc <small></small></h2>
+  <div class="step" data-id="5.1"><input type="checkbox"><div class="title">5.1. Xem lại Tổng quan</div>
+    <div class="row"><span class="lbl">Làm</span>Vào <b>Tổng quan</b>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span><b>Đang hoạt động 5, Bảo lưu 2, Chờ xóa 3, Đã xóa 0</b>; <i>Lịch sử gần đây</i> có các lô vừa làm.</div></div>
+  <div class="step" data-id="5.2"><input type="checkbox"><div class="title">5.2. Lọc tài khoản từ Tổng quan</div>
+    <div class="row"><span class="lbl">Làm</span>Bấm vào ô <b>Chờ xóa</b>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Chuyển sang Tài khoản, chỉ còn 3 tài khoản chờ xóa.</div></div>
+  <div class="step" data-id="5.3"><input type="checkbox"><div class="title">5.3. Xem hồ sơ công việc</div>
+    <div class="row"><span class="lbl">Làm</span>Vào <b>Hồ sơ công việc</b>.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Có hồ sơ cho từng quy trình đã hoàn tất (khởi tạo, bảo lưu…), ghi quy trình, Quyết định (nếu có) và ghi chú.</div></div>
+  <div class="step" data-id="5.4"><input type="checkbox"><div class="title">5.4. Xuất Excel</div>
+    <div class="row"><span class="lbl">Làm</span>Bấm <b>Xuất Excel</b> ở một hồ sơ.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Tải về file <code>.xlsx</code> có danh sách tài khoản của hồ sơ đó.</div></div>
+  <div class="step" data-id="5.5"><input type="checkbox"><div class="title">5.5. Xem Quyết định</div>
+    <div class="row"><span class="lbl">Làm</span>Với hồ sơ bảo lưu, mở Quyết định.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Mở hoặc tải được file PDF đã đính kèm.</div></div>
+</section>
+
+<section data-part="6">
+  <h2>6. Đăng xuất và độ bền dữ liệu <small></small></h2>
+  <div class="step" data-id="6.1"><input type="checkbox"><div class="title">6.1. Đăng xuất</div>
+    <div class="row"><span class="lbl">Làm</span>Bấm <b>Đăng xuất</b>, rồi gõ thẳng http://localhost:8080/accounts.</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Bị đưa về trang đăng nhập.</div></div>
+  <div class="step" data-id="6.2"><input type="checkbox"><div class="title">6.2. Dữ liệu còn sau khi khởi động lại (bản Docker)</div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Dữ liệu ở bước 5.1 vẫn còn nguyên. (Với <code>chay-thu.bat</code> dữ liệu mất khi tắt là đúng thiết kế.)</div></div>
+</section>
+
+<section>
+  <h2>7. Kiểm tra tự động (tùy chọn)</h2>
+  <p>Kiểm tra phần khó bấm tay, như xóa tài khoản đến hạn và trigger chặn sửa hồ sơ. Chạy trong thư mục <code>backend-python</code>:</p>
+  <pre>.venv\Scripts\python -m pytest -q
+.venv\Scripts\python scripts\e2e_check.py</pre>
+  <ul>
+    <li><code>pytest</code>: kết quả đúng là không có bài nào lỗi.</li>
+  </ul>
+</section>
+</main>
+
+<script>
+  const KEY = 'eam-huong-dan-chay-thu';
+  const state = JSON.parse(localStorage.getItem(KEY) || '{}');
+  const steps = [...document.querySelectorAll('.step')];
+  function render() {
+    let done = 0;
+    steps.forEach(s => { const on = !!state[s.dataset.id]; s.querySelector('input').checked = on; s.classList.toggle('done', on); done += on; });
+    document.getElementById('count').textContent = `${done}/${steps.length} bước`;
+    document.getElementById('fill').style.width = (100 * done / steps.length) + '%';
+    document.querySelectorAll('section[data-part]').forEach(sec => {
+      const ss = sec.querySelectorAll('.step'); const d = [...ss].filter(s => state[s.dataset.id]).length;
+      sec.querySelector('h2 small').textContent = `${d}/${ss.length}` + (d === ss.length ? ' ✓' : '');
+    });
+  }
+  steps.forEach(s => s.addEventListener('click', e => {
+    if (e.target.tagName === 'A') return;
+    state[s.dataset.id] = !state[s.dataset.id];
+    localStorage.setItem(KEY, JSON.stringify(state)); render();
+  }));
+  document.getElementById('reset').onclick = () => { if (confirm('Bỏ toàn bộ dấu tick?')) { for (const k in state) delete state[k]; localStorage.removeItem(KEY); render(); } };
+  render();
+</script>
+</body>
+</html>

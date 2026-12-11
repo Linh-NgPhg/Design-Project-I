@@ -1,0 +1,1 @@
+ALTER TABLE job ADD COLUMN correlation_id VARCHAR(64) NULL;

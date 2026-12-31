@@ -1,3 +1,5 @@
+"""Tạo quản trị viên đầu tiên: ADMIN_EMAIL=... ADMIN_PASSWORD=... ADMIN_NAME="..." python -m scripts.seed_admin
+Thêm --reset để đặt lại mật khẩu, mở khóa và cấp quyền quản trị cho tài khoản đã có (khi không còn quản trị viên nào đăng nhập được)."""
 import os
 import sys
 
@@ -17,8 +19,15 @@ def main():
     pool = create_pool(load().db)
     repos = MySqlRepos(pool)
     try:
+        staff = repos.find_staff_by_email(email)
+        if staff and '--reset' in sys.argv[1:]:
+            repos.update_staff(staff['staffId'], {'passwordHash': AuthService.hash(pw), 'isActive': True, 'isAdmin': True, 'mustChangePassword': False})
+            repos.add_audit({'staffId': staff['staffId'], 'action': 'RESET_STAFF_PASSWORD', 'target': 'seed_admin --reset'})
+            print('Đã đặt lại quản trị viên:', email)
+        elif staff:
             print('Cán bộ đã tồn tại:', email)
         else:
+            repos.create_staff({'email': email, 'passwordHash': AuthService.hash(pw), 'fullName': os.environ.get('ADMIN_NAME') or 'Cán bộ P.CNTT&TT', 'isAdmin': True})
             print('Đã tạo cán bộ:', email)
     finally:
         pool.close()

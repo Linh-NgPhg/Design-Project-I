@@ -2,7 +2,11 @@
 * { box-sizing: border-box; }
 body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:#1b2430; }
 .center { text-align:center; margin-top:4rem; }
+.shell header { display:flex; align-items:center; gap:.4rem 1rem; background:var(--blue); color:#fff; padding:.6rem 1.2rem; flex-wrap:wrap; }
+.shell nav { display:flex; flex-wrap:wrap; flex:1 1 auto; font-size:.93rem; }
+.shell nav a { white-space:nowrap; color:#dbe7fa; padding:.4rem .6rem; border-radius:6px; text-decoration:none; }
 .shell nav a.active, .shell nav a:hover { background:rgba(255,255,255,.18); color:#fff; }
+.who button.link, .who a { color:#fff; }
 main { max-width:1100px; margin:1.2rem auto; padding:0 1rem; }
 h1 { font-size:1.4rem; margin:.2rem 0 1rem; } h2 { font-size:1.05rem; }
 .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:1rem 1.2rem; margin:.8rem 0; }
@@ -34,3 +38,7 @@ tr.err td { background:var(--err); }
 .file-input { display:flex; align-items:center; gap:.8rem; margin:.3rem 0 .6rem; padding:.45rem .6rem; border:1px solid var(--line); border-radius:6px; background:#fff; }
 .file-input .btn { padding:.35rem .9rem; } .file-input input[type=file] { display:none; }
 .field { display:block; margin:.6rem 0; font-size:.9rem; } .file-input label.btn { display:inline-block; margin:0; font-size:.95rem; white-space:nowrap; }
+
+.alert.info { background:#eef4fc; border:1px solid #c9dcf3; color:#1d3d66; } .alert.info p { margin:0 0 .5rem; }
+.alert.success { background:#e6f4ea; color:#1b7a34; } .secret { font-size:1.15em; font-weight:700; user-select:all; }
+.shell header strong, .who { white-space:nowrap; font-size:.93rem; }

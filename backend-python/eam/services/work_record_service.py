@@ -34,6 +34,7 @@ class WorkRecordService:
         rec = self.get(record_id)
         if rec['retentionUntil'] < ymd(self.clock()):
             raise AppError('E-EXPIRED')
+        return write_record(rec['processType'], rec['details'], rec['confirmedByName'] or rec['uploadedByName'])
 
     def decision_file(self, record_id):
         rec = self.repos.get_record(record_id)

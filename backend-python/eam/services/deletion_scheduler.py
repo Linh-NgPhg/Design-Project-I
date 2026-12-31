@@ -15,6 +15,10 @@ class DeletionScheduler:
         due = self.repos.list_due(today)
         if not due and not existing_job:
             return {'total': 0, 'succeeded': 0, 'failed': 0}
+        # Job tạo thẳng ở trạng thái RUNNING để JobWorker không nhận trùng; existing_job là job dang dở được chạy tiếp.
+        job_id = existing_job['jobId'] if existing_job else self.repos.insert_job({'jobType': 'DELETE_ACCOUNTS', 'total': len(due), 'status': 'RUNNING'})
+        succeeded, failed = (existing_job or {}).get('succeeded') or 0, 0
+        self.repos.update_job(job_id, {'total': succeeded + len(due), 'succeeded': succeeded, 'failed': 0, 'startedAt': self.clock()})
         for acc in due:
             try:
                 self.gateway.delete_account(acc['emailAddress'])

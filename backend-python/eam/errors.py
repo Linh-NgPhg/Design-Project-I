@@ -1,8 +1,12 @@
+"""Danh mục lỗi hướng hành động (báo cáo, Bảng 3.12)."""
 
 CATALOG = {
     'E-AUTH': (401, 'Email hoặc mật khẩu không đúng. Kiểm tra lại, hoặc liên hệ quản trị viên P.CNTT&TT nếu quên mật khẩu.'),
     'E-FORBIDDEN': (403, 'Tài khoản của bạn chưa được cấp quyền dùng website. Liên hệ lãnh đạo P.CNTT&TT để được cấp quyền.'),
+    'E-PASSWORD-CHANGE': (403, 'Bạn cần đổi mật khẩu tạm trước khi dùng website.'),
+    'E-INPUT': (422, 'Thông tin nhập không hợp lệ. Kiểm tra lại rồi thử lại.'),
     'E-SESSION': (401, 'Phiên làm việc đã hết hạn. Hãy đăng nhập lại; danh sách đã kiểm tra vẫn được lưu.'),
+    'E-FILE-FORMAT': (400, 'Tệp không phải Excel. Hãy chọn tệp .xlsx theo mẫu M.01/M.02.'),
     'E-FILE-SIZE': (413, 'Tệp vượt quá dung lượng cho phép. Hãy tách danh sách thành nhiều tệp nhỏ hơn rồi tải lên lần lượt.'),
     'E-TEMPLATE': (422, 'Tệp có cấu trúc không đúng với chức năng đang chọn. Hãy chọn đúng mẫu (M.01 cho Khởi tạo; M.02 cho Bảo lưu/Thu hồi).'),
     'E-COLUMN': (422, 'Tệp thiếu cột bắt buộc. Tải mẫu tại liên kết "Tải mẫu", bổ sung cột rồi tải lại.'),

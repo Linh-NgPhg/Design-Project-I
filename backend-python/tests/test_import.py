@@ -120,4 +120,15 @@ class TestXacNhanDanhSach:  # FR-03
         raises_code('E-NOT-FOUND', env.services.imports.confirm, 999, env.staff)
 
 
+class TestTepXlsCu:  # DR-01, TC-03: tệp .xls cũ phải lưu lại thành .xlsx
+    def test_tu_choi_tep_xls_kem_huong_dan(self):
         env = setup()
+        e = raises_code('E-FILE-FORMAT', env.services.imports.validate, env.staff, UploadedFile('ds.xls', b'x'), 'CREATE')
+        assert 'ds.xls' in e.detail and 'Save As' in e.detail
+        assert env.repos.s['batches'] == []
+
+    def test_tep_xls_doi_duoi_thanh_xlsx(self):
+        env = setup()
+        ole = bytes([0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]) + bytes(512)
+        e = raises_code('E-FILE-FORMAT', env.services.imports.validate, env.staff, UploadedFile('ds.xlsx', ole), 'CREATE')
+        assert '.xls' in e.detail and 'Save As' in e.detail

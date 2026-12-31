@@ -1,4 +1,5 @@
 """
+Phiên đăng nhập lưu trong bộ nhớ tiến trình: cookie chỉ chứa mã phiên ngẫu nhiên.
 Đủ cho một instance; khi chạy nhiều instance cần session store dùng chung (ví dụ Redis/MySQL).
 """
 import secrets
@@ -33,6 +34,11 @@ class SessionStore:
                 del self._data[sid]
                 return None
             return entry[0]
+
+    def destroy_staff(self, staff_id):
+        """Thu hồi mọi phiên của một cán bộ (khi đổi mật khẩu, cấp lại mật khẩu hoặc bị khóa)."""
+        with self._lock:
+            self._data = {k: v for k, v in self._data.items() if v[0] != staff_id}
 
     def destroy(self, sid):
         with self._lock:

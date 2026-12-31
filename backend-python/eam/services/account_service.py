@@ -2,6 +2,7 @@ from ..errors import AppError
 from ..logger import noop_log
 from ..util.dates import utcnow
 from ..util.vn import generate_address
+from .row_validators import MAX_LEN, STATUS_VI
 
 
 def _reason(code, msg):
@@ -13,10 +14,15 @@ class AccountService:
         self.repos, self.gateway, self.work_records, self.clock, self.log = repos, gateway, work_records, clock, log
 
     def _finish_row(self, job, batch_id, record_id, row, outcome):
+        # outcome: {ok, emailId, studentId, action, note, apply}. apply(tx) đổi tài khoản trong CÙNG giao dịch với kết quả dòng,
+        # nên worker dừng đột ngột thì hoặc cả hai đã ghi, hoặc chưa ghi gì và dòng còn PENDING để chạy lại.
         ok = outcome['ok']
+        student_id = outcome['studentId'] if outcome['studentId'] and self.repos.find_student(outcome['studentId']) else None
 
         def tx_fn(tx):
+            email_id = outcome['apply'](tx) if ok else outcome.get('emailId')
             tx.set_row_result(batch_id, row['rowNo'], 'SUCCESS' if ok else 'FAILED', None if ok else outcome.get('note'))
+            tx.insert_details(record_id, [{'studentId': student_id, 'emailId': email_id or None, 'action': outcome['action'],
                                            'result': 'SUCCESS' if ok else 'FAILED', 'note': None if ok else outcome.get('note'), 'actionAt': self.clock()}])
 
         self.repos.transaction(tx_fn)
@@ -34,13 +40,17 @@ class AccountService:
         self.repos.update_job(job['jobId'], {'total': len(rows), 'succeeded': job['succeeded'], 'failed': job['failed']})
         for row in [r for r in rows if r['result'] == 'PENDING']:  # lũy đẳng: chạy lại chỉ xử lý các dòng chưa có kết quả
             try:
+                self._finish_row(job, batch['batchId'], record_id, row, per_row(row, batch))
             except Exception as e:
                 outcome = {'ok': False, 'studentId': row['studentId'], 'action': 'CREATED' if expected_type == 'CREATE' else 'PRESERVED',
                            'note': _reason(getattr(e, 'code', None) or 'E-INTERNAL', str(e))}
                 self.log('warn', {'event': 'row_failed', 'batchId': batch['batchId'], 'jobId': job['jobId'], 'row': row['rowNo'], 'reason': outcome['note']})
+                self._finish_row(job, batch['batchId'], record_id, row, outcome)
         self.repos.update_batch(batch['batchId'], {'status': 'COMPLETED'})
 
     def create_and_activate(self, job):
+        """Mỗi dòng có đúng một kết quả: tài khoản ACTIVE mới hoặc dòng FAILED kèm lý do (QS-04).
+        Mật khẩu ban đầu là mã sinh viên, được gửi sang hệ thống email (bắt đổi ở lần đăng nhập đầu); website không lưu mật khẩu này."""
         def taken(addr):
             return bool(self.repos.find_account_by_address(addr))
 
@@ -49,10 +59,22 @@ class AccountService:
             live = self.repos.find_live_account_by_student(sid)
             if live:
                 return {'ok': False, 'studentId': sid, 'action': 'CREATED', 'note': _reason('E-EXISTS', f'Sinh viên {sid} đã có tài khoản {live["emailAddress"]}.')}
+            owner = self.repos.find_student_by_cccd(row['cccd'])
+            if owner and owner['studentId'] != sid:  # CCCD vừa được một đợt khác đăng ký sau khi xem trước
+                return {'ok': False, 'studentId': sid, 'action': 'CREATED',
+                        'note': _reason('E-DUP', f'Sinh viên {sid} ({row["fullName"][:60]}): CCCD {row["cccd"]} đã thuộc sinh viên {owner["studentId"]}.')}
             if not self.repos.find_student(sid):
                 self.repos.insert_student({'studentId': sid, 'cccd': row['cccd'], 'fullName': row['fullName'], 'academicYear': row['academicYear'], 'phone': row['phone'] or None})
             address = generate_address(row['fullName'], row['academicYear'], taken)
+            if not address or len(address) > MAX_LEN['email']:
                 return {'ok': False, 'studentId': sid, 'action': 'CREATED', 'note': _reason('E-ROW', 'Không sinh được địa chỉ email từ họ tên.')}
+            # Mật khẩu ban đầu = mã sinh viên, hệ thống email bắt đổi ở lần đăng nhập đầu; website không lưu mật khẩu (DR-07)
+            self.gateway.create_account(address, row['fullName'], sid, sid)  # gọi hệ thống ngoài trước, ghi CSDL sau
+
+            def apply(tx):
+                return tx.insert_account({'studentId': sid, 'emailAddress': address, 'status': 'ACTIVE', 'activatedAt': self.clock()})
+
+            return {'ok': True, 'studentId': sid, 'action': 'CREATED', 'apply': apply}
 
         return self._run(job, 'CREATE', per_row)
 
@@ -66,9 +88,22 @@ class AccountService:
                         'note': _reason('E-NOT-FOUND', f'Không tìm thấy tài khoản {row["emailAddress"]} (dòng {row["rowNo"]}).')}
             if acc['status'] != 'ACTIVE':
                 return {**base, 'ok': False,
+                        'note': _reason('E-STATE', f'Tài khoản {acc["emailAddress"]} đang ở trạng thái {STATUS_VI[acc["status"]]} nên không thể bảo lưu.')}
             self.gateway.preserve_account(acc['emailAddress'])
 
+            def apply(tx):
+                tx.update_account(acc['emailId'], {'status': 'PRESERVED'})
+                return acc['emailId']
+
+            return {**base, 'ok': True, 'apply': apply}
+
         return self._run(job, 'PRESERVE', per_row)
+
+    def initial_credentials(self, batch_id):
+        batch = self.repos.get_batch(batch_id)
+        if not batch or batch['processType'] != 'CREATE':
+            raise AppError('E-NOT-FOUND', 'Không tìm thấy lô khởi tạo.')
+        return [{**a, 'initialPassword': a['studentId']} for a in self.repos.list_created_accounts(batch_id)]
 
     def search(self, filter):
         return self.repos.search_accounts(filter)

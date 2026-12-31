@@ -18,6 +18,9 @@ def urllib_fetch(url, method, headers, body, timeout=15):
 
 class EmailSystemAdapter:
     """
+    Bản cài đặt gọi Admin API của hệ thống email Trường. LƯU Ý: Trường dùng Microsoft 365, API thật là
+    Microsoft Graph; đặc tả chưa được cung cấp trong phạm vi môn học, nên các đường dẫn dưới đây là GIẢ ĐỊNH (REST/JSON + Bearer token).
+    Webmail mô phỏng (webmail_sim) cài đặt đúng API giả định này để chạy thử đầu cuối.
     fetch_impl(url, method, headers, body) -> mã trạng thái HTTP (int).
     """
 
@@ -43,6 +46,9 @@ class EmailSystemAdapter:
     def _path(email):
         return f"/accounts/{quote(email, safe='')}"
 
+    def create_account(self, email, full_name, student_id, initial_password=None):
+        body = {'fullName': full_name, 'studentId': student_id, 'initialPassword': initial_password, 'forceChangePassword': True}
+        self._call('PUT', self._path(email), body)  # PUT: lũy đẳng
         return {'email': email}
 
     def preserve_account(self, email):

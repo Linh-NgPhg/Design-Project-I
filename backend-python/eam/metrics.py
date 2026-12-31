@@ -1,3 +1,4 @@
+"""Số đo vận hành: định dạng văn bản Prometheus.
 import_validate_seconds đo trong tiến trình API; các bộ đếm job, thư và tài khoản xóa lấy từ CSDL nên đúng cả khi worker chạy ở tiến trình riêng."""
 import threading
 

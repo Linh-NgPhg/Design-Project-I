@@ -1,13 +1,20 @@
+"""Kiểm tra luồng đầy đủ qua API trên bản đang chạy (mặc định http://localhost:8080), kèm webmail mô phỏng (mặc định cổng 8081).
+Chạy: python scripts/e2e_check.py [URL website quản lý] [URL webmail]"""
 import io
 import json
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from http.cookiejar import CookieJar
 
+from openpyxl import Workbook, load_workbook
 
+ROOT = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:8080'
+BASE = ROOT + '/api/v1'
+WEBMAIL = sys.argv[2] if len(sys.argv) > 2 else ROOT.replace(':8080', ':8081')
 OK = FAIL = 0
 op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
 anon = urllib.request.build_opener()
@@ -171,6 +178,52 @@ check('tổng quan có số liệu', c == 200 and dash['accountsByStatus'].get('
 c, m = call('GET', '/metrics', raw=True)
 check('/metrics', c == 200 and b'jobs_total' in m, m[:200])
 
+print('7b. Cán bộ và mật khẩu')
+c, st = call('POST', '/staff', {'email': f'e2e{tag}@daihocyhanoi.edu.vn', 'fullName': 'Cán bộ E2E'})
+check('thêm cán bộ, nhận mật khẩu tạm', c == 201 and st.get('temporaryPassword'), st)
+staff2 = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
+call('POST', '/auth/login', {'email': st['email'], 'password': st['temporaryPassword']}, opener=staff2)
+check('mật khẩu tạm: chưa đổi thì bị chặn', 'E-PASSWORD-CHANGE' in json.dumps(call('GET', '/accounts', opener=staff2)[1]))
+c, r = call('POST', '/auth/change-password', {'currentPassword': st['temporaryPassword'], 'newPassword': 'MatKhau2026'}, opener=staff2)
+check('đổi mật khẩu xong dùng được, nhưng không quản lý được cán bộ', c == 200 and call('GET', '/accounts', opener=staff2)[0] == 200
+      and call('GET', '/staff', opener=staff2)[0] == 403, r)
+call('PATCH', f"/staff/{st['staffId']}", {'isActive': False})
+check('khóa cán bộ -> bị đăng xuất', call('GET', '/accounts', opener=staff2)[0] == 401)
+check('hồ sơ có tên người xử lý', bool(ritems and ritems[0].get('confirmedByName')))
+
+print('8. Webmail sinh viên mô phỏng')
+
+
+def webmail(opener, path, form=None):
+    data = urllib.parse.urlencode(form).encode() if form is not None else None
+    try:
+        r = opener.open(urllib.request.Request(WEBMAIL + path, data=data))
+        return r.geturl(), r.read().decode('utf-8', 'replace')
+    except urllib.error.URLError as e:
+        return None, str(e)
+
+
+if webmail(anon, '/dang-nhap')[0] is None:
+    print(f'  BỎ QUA (không kết nối được {WEBMAIL})')
+else:
+    c, b = call('GET', f'/imports/{bid}/credentials', raw=True)
+    ws = load_workbook(io.BytesIO(b)).active if c == 200 else None
+    cred = {row[4]: row[5] for row in ws.iter_rows(min_row=2, values_only=True) if row and row[4]} if ws else {}
+    check('tải danh sách tài khoản kèm mật khẩu ban đầu', len(cred) == 4, (c, cred))
+    if len(cred) == 4:
+        sv = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
+        url, html = webmail(sv, '/dang-nhap', {'email': emails[1], 'password': 'Sai-mat-khau1'})
+        check('sai mật khẩu -> báo lỗi', 'không đúng' in html, url)
+        url, html = webmail(sv, '/dang-nhap', {'email': emails[1], 'password': cred[emails[1]]})
+        check('đăng nhập lần đầu -> bắt đổi mật khẩu', url and url.endswith('/doi-mat-khau'), url)
+        url, html = webmail(sv, '/doi-mat-khau', {'current': cred[emails[1]], 'new': 'MatKhau2025', 'again': 'MatKhau2025'})
+        check('đổi mật khẩu -> vào hộp thư', url and '/hop-thu' in url, url)
+        check('hộp thư có thư chào mừng và thư PL.01 (tài khoản chờ xóa vẫn vào được)', 'Chào mừng' in html and 'PL.01' in html, html[:200])
+        url, html = webmail(urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar())), '/dang-nhap',
+                            {'email': emails[0], 'password': cred[emails[0]]})
+        check('tài khoản bảo lưu bị chặn đăng nhập', 'bảo lưu' in html and url.endswith('/dang-nhap'), url)
+
+print('9. Đăng xuất')
 call('POST', '/auth/logout')
 check('sau đăng xuất -> 401', call('GET', '/accounts')[0] == 401)
 

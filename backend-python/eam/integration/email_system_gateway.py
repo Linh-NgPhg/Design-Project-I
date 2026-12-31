@@ -1,6 +1,8 @@
 """
 Hợp đồng giao diện IEmailSystemGateway (Dependency Inversion): Service chỉ phụ thuộc vào hợp đồng này,
 không biết hệ thống email thật hay bản giả lập. Mọi bản cài đặt phải lũy đẳng:
+ - create_account(email, full_name, student_id, initial_password) -> {'email': email}
+   (tạo lại tài khoản đã có không lỗi và không đổi mật khẩu; hệ thống email bắt đổi mật khẩu ở lần đăng nhập đầu)
  - preserve_account(email) -> None
  - delete_account(email)   -> None                                     (xóa tài khoản không còn tồn tại không lỗi)
  - exists(email) -> bool
@@ -12,6 +14,7 @@ METHODS = ['create_account', 'preserve_account', 'delete_account', 'exists']
 
 
 class IEmailSystemGateway(Protocol):
+    def create_account(self, email: str, full_name: str, student_id: str, initial_password: str | None = None) -> dict: ...
     def preserve_account(self, email: str) -> None: ...
     def delete_account(self, email: str) -> None: ...
     def exists(self, email: str) -> bool: ...

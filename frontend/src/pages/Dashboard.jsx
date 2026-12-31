@@ -25,6 +25,7 @@ export default function Dashboard() {
       {data.deleteWarning && (
         <div className="alert warn" role="alert">
           <strong>{data.deleteWarning.code}: </strong>{data.deleteWarning.message}
+          <ul>{data.overdue.map((a) => <li key={a.emailId}>{a.emailAddress} (hạn xóa {a.scheduledDeletionDate.split('-').reverse().join('/')})</li>)}</ul>
           <Link to="/revocations">Xem mục Thu hồi ›</Link>
         </div>
       )}

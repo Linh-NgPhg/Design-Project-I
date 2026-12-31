@@ -10,6 +10,7 @@ import pymysql
 import pytest
 
 from eam.util.dates import UTC, utcnow
+from tests.helpers import M01, create_accounts, emails_of, setup, start_revocation, student, xlsx_file
 
 pytestmark = pytest.mark.skipif(os.environ.get('TEST_MYSQL') != '1', reason='cần TEST_MYSQL=1 và MySQL thật')
 
@@ -49,6 +50,9 @@ def test_cot_sinh_tu_dong(ctx):
     repos.update_account(eid, {'status': 'PENDING_DELETION', 'noticeSentAt': datetime(2026, 12, 1, 9, tzinfo=UTC)})
     assert repos.get_account(eid)['scheduledDeletionDate'] == '2026-12-31'
 
+    repos.update_account(eid, {'noticeSentAt': datetime(2026, 11, 30, 23, 30, tzinfo=UTC)})  # 06:30 ngày 01/12 giờ Việt Nam
+    assert repos.get_account(eid)['scheduledDeletionDate'] == '2026-12-31'
+
 
 def test_tc20_trigger_chan_update_delete(ctx):
     pool, repos, env = ctx
@@ -85,3 +89,51 @@ def test_luong_day_du(ctx):
     assert env.services.deletion.run_daily('2026-12-31')['succeeded'] >= 3
     assert repos.get_batch(b)['status'] == 'COMPLETED'
     assert all(repos.find_account_by_address(e)['status'] == 'DELETED' for e in emails)
+
+
+def test_trung_cccd_giua_hai_dot_khong_hong_tac_vu(ctx):
+    """Dòng thất bại không có sinh viên trong CSDL: khóa ngoại của hồ sơ không được làm hỏng cả job."""
+    _, repos, env = ctx
+    first, second = [xlsx_file(M01, rows) for rows in ([student(901)], [student(902, cccd=student(901)[3]), student(903)])]
+    batches = [env.services.imports.validate(env.staff, f, 'CREATE')['batchId'] for f in (first, second)]
+    jobs = [env.services.imports.confirm(b, env.staff)['jobId'] for b in batches]
+    env.services.worker.drain()
+    assert [r['result'] for r in repos.all_rows(batches[1])] == ['FAILED', 'SUCCESS']
+    assert repos.get_job(jobs[1])['status'] == 'DONE'
+    details = repos.list_details(repos.find_record_by_batch(batches[1])['recordId'])
+    assert details[0]['studentId'] is None and details[0]['note'].startswith('E-DUP') and details[1]['studentId'] == '20240903'
+
+
+def test_chi_mot_worker_giu_khoa_va_chay_tiep_job_dang_do(ctx):
+    from eam.repositories.mysql_repos import MySqlRepos
+    pool, repos, _ = ctx
+    job_id = repos.insert_job({'jobType': 'DELETE_ACCOUNTS', 'status': 'RUNNING'})
+    other = MySqlRepos(pool)
+    try:
+        assert repos.acquire_worker_lease() and repos.acquire_worker_lease()
+        assert repos.get_job(job_id)['status'] == 'QUEUED'
+        assert not other.acquire_worker_lease()
+        repos.release_worker_lease()  # như khi tiến trình worker chết: kết nối đóng, MySQL nhả khóa
+        assert other.acquire_worker_lease()
+        repos.update_job(job_id, {'status': 'DONE'})
+    finally:
+        repos.release_worker_lease()
+        other.release_worker_lease()
+
+
+def test_quan_ly_can_bo_va_nguoi_xu_ly(ctx):
+    _, repos, env = ctx
+    out = env.services.staff.create(env.staff, 'moi@daihocyhanoi.edu.vn', 'Trần Thị Mới')
+    s = repos.find_staff_by_id(out['staffId'])
+    assert s['mustChangePassword'] is True and s['isAdmin'] is False and s['isActive'] is True
+    env.services.auth.change_password(s, out['temporaryPassword'], 'MatKhau2026')
+    assert env.services.auth.login('moi@daihocyhanoi.edu.vn', 'MatKhau2026')['mustChangePassword'] is False
+    assert env.services.staff.update(env.staff, out['staffId'], {'isActive': False})['isActive'] is False
+    p = env.services.imports.validate(env.staff, xlsx_file(M01, [student(950)]), 'CREATE')
+    env.services.imports.confirm(p['batchId'], {'staffId': out['staffId']})
+    env.services.worker.drain()
+    acc, = env.services.accounts.initial_credentials(p['batchId'])          # không lưu mật khẩu: suy ra từ mã sinh viên (DR-07)
+    assert acc['initialPassword'] == acc['studentId']
+    rec = repos.find_record_by_batch(p['batchId'])
+    assert rec['uploadedByName'] == 'Cán bộ Thử' and rec['confirmedByName'] == 'Trần Thị Mới'
+    assert repos.list_records({})[0]['confirmedByName'] == 'Trần Thị Mới'

@@ -13,6 +13,7 @@ class Pool:
         self._idle = queue.LifoQueue()
         self._slots = threading.BoundedSemaphore(size)
 
+    def new_connection(self):
         c = self.cfg
         return pymysql.connect(host=c.host, port=c.port, user=c.user, password=c.password, database=c.database, charset='utf8mb4',
                                autocommit=True, cursorclass=DictCursor, init_command="SET time_zone = '+00:00'")
@@ -24,6 +25,7 @@ class Pool:
                 conn = self._idle.get_nowait()
                 conn.ping(reconnect=True)
             except queue.Empty:
+                conn = self.new_connection()
             broken = False
             try:
                 yield conn

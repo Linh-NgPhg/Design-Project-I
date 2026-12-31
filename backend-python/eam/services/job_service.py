@@ -15,12 +15,16 @@ class JobService:
         job = self.repos.get_job(job_id)
         if not job:
             raise AppError('E-NOT-FOUND', 'Không tìm thấy tác vụ.')
+        errors, retryable = [], 0
         if job['batchId']:
             if job['jobType'] == 'SEND_NOTICES':
                 errors = [{'emailId': n['emailId'], 'message': n['lastError']} for n in self.repos.list_notifications(job['batchId'], status='FAILED')]
+                retryable = sum(1 for e in errors if not (e['message'] or '').startswith('E-STATE'))
             else:
                 errors = [{'row': r['rowNo'], 'message': r['failReason']} for r in self.repos.all_rows(job['batchId']) if r['result'] == 'FAILED']
+        partial = job['jobType'] == 'SEND_NOTICES' and job['status'] == 'DONE' and retryable > 0
         warning = {'code': 'E-SEND-PARTIAL',
+                   'message': f'Đã gửi {job["succeeded"]}/{job["total"]} thông báo; {retryable} thư lỗi chưa được đặt lịch xóa. Bấm "Xem thư lỗi và gửi lại".'} if partial else None
         return {**job, 'errors': errors, 'warning': warning}
 
     def run(self, job):
@@ -62,9 +66,15 @@ class JobWorker:
         while self.run_once():
             pass
 
+    def tick(self):
+        """Chỉ worker giữ khóa mới chạy tác vụ; lúc vừa nhận khóa, các job RUNNING của worker đã dừng được đưa lại hàng đợi (R-02)."""
+        if self.repos.acquire_worker_lease():
+            self.drain()
+
     def _loop(self):
         while not self._stop.wait(self.poll_ms / 1000):
             try:
+                self.tick()
             except Exception as e:
                 self.log('error', {'event': 'worker_error', 'reason': str(e)})
 

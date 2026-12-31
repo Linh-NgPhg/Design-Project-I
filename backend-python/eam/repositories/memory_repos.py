@@ -35,6 +35,7 @@ def _find(items, pred):
 class MemoryRepos:
     def __init__(self):
         self._lock = threading.RLock()
+        self._leased = False
         self.s = {'seq': {}, 'staff': [], 'audit': [], 'students': [], 'accounts': [], 'decisions': [], 'batches': [], 'rows': [],
                   'errors': [], 'notifications': [], 'jobs': [], 'records': [], 'details': []}
 
@@ -60,8 +61,19 @@ class MemoryRepos:
     def create_staff(self, st):
         if any(x['email'] == st['email'] for x in self.s['staff']):
             raise ValueError('UNIQUE email')
+        r = {'staffId': self._id('staff'), 'email': st['email'], 'passwordHash': st['passwordHash'], 'fullName': st['fullName'], 'isActive': st.get('isActive', True),
+             'isAdmin': st.get('isAdmin', False), 'mustChangePassword': st.get('mustChangePassword', False)}
         self.s['staff'].append(r)
         return r['staffId']
+
+    def list_staff(self):
+        return [dict(x) for x in self.s['staff']]
+
+    def update_staff(self, staff_id, patch):
+        self.find_staff_by_id(staff_id).update(patch)
+
+    def lock_active_admin_ids(self):
+        return [x['staffId'] for x in self.s['staff'] if x['isAdmin'] and x['isActive']]
 
     def add_audit(self, a):
         self.s['audit'].append({'logId': self._id('audit'), 'staffId': a.get('staffId'), 'action': a['action'], 'target': a.get('target'), 'ip': a.get('ip') or '', 'createdAt': utcnow()})
@@ -102,6 +114,12 @@ class MemoryRepos:
              'activatedAt': a['activatedAt'], 'noticeSentAt': None, 'deletedAt': None}
         self.s['accounts'].append(r)
         return r['emailId']
+
+    def list_created_accounts(self, batch_id):
+        records = {r['recordId'] for r in self.s['records'] if r['batchId'] == batch_id}
+        created = [self.get_account(d['emailId']) for d in self.s['details']
+                   if d['recordId'] in records and d['action'] == 'CREATED' and d['result'] == 'SUCCESS']
+        return [{k: a[k] for k in ('emailAddress', 'fullName', 'studentId', 'academicYear')} for a in created]
 
     def update_account(self, email_id, patch):
         _find(self.s['accounts'], lambda x: x['emailId'] == email_id).update(patch)
@@ -215,6 +233,7 @@ class MemoryRepos:
 
     # ---- jobs
     def insert_job(self, j):
+        r = {'jobId': self._id('job'), 'batchId': j.get('batchId'), 'jobType': j['jobType'], 'status': j.get('status', 'QUEUED'), 'total': j.get('total', 0),
              'succeeded': 0, 'failed': 0, 'createdAt': utcnow(), 'startedAt': None, 'finishedAt': None,
              'correlationId': correlation.get()}
         self.s['jobs'].append(r)
@@ -230,6 +249,19 @@ class MemoryRepos:
         if nxt['succeeded'] + nxt['failed'] > nxt['total']:
             raise ValueError('CHECK job counts')
         j.update(patch)
+
+    def requeue_running_jobs(self):
+        """Đưa các job RUNNING bị bỏ dở về hàng đợi; mọi bộ xử lý job đều lũy đẳng nên chạy lại an toàn."""
+        for j in self.s['jobs']:
+            if j['status'] == 'RUNNING':
+                j['status'] = 'QUEUED'
+
+    def acquire_worker_lease(self):
+        """Dữ liệu chỉ nằm trong một tiến trình nên luôn được nhận khóa."""
+        if not self._leased:
+            self._leased = True
+            self.requeue_running_jobs()
+        return True
 
     def claim_next_job(self):
         queued = sorted((x for x in self.s['jobs'] if x['status'] == 'QUEUED'), key=lambda x: x['jobId'])
@@ -268,6 +300,9 @@ class MemoryRepos:
     # ---- work records (chỉ thêm, không sửa, không xóa: DR-03)
     def _rec(self, r):
         b = _find(self.s['batches'], lambda x: x['batchId'] == r['batchId'])
+        handler, uploader = (self.find_staff_by_id(i) if i else None for i in (b['confirmedBy'], b['uploadedBy']))
+        return {**r, 'uploadedByName': uploader and uploader['fullName'], 'confirmedByName': handler and handler['fullName'],
+                'confirmedAt': b['confirmedAt'], 'retentionUntil': compute_retention_until(r['archivedAt']), 'processType': b['processType'], 'decisionId': b['decisionId'], 'uploadedBy': b['uploadedBy']}
 
     def find_record_by_batch(self, batch_id):
         r = _find(self.s['records'], lambda x: x['batchId'] == batch_id)

@@ -3,7 +3,10 @@ Bản cài đặt Repository trên MySQL 8 (InnoDB). Mọi câu lệnh dùng tha
 MySqlRepos(pool) chạy mỗi lệnh trên một kết nối của pool; MySqlRepos(pool, conn) dùng một kết nối đang trong giao dịch.
 Kết quả là dict khóa camelCase; thời điểm là datetime UTC, cột DATE là chuỗi YYYY-MM-DD.
 """
+import threading
 from datetime import date, datetime, timezone
+
+import pymysql
 
 from .. import correlation
 from ..util.dates import UTC
@@ -33,6 +36,7 @@ def _placeholders(n):
 ACC = """SELECT a.email_id emailId, a.student_id studentId, a.email_address emailAddress, a.status, a.activated_at activatedAt, a.notice_sent_at noticeSentAt,
   a.scheduled_deletion_date scheduledDeletionDate, a.deleted_at deletedAt, s.full_name fullName, s.cccd, s.academic_year academicYear, s.phone
   FROM email_account a JOIN student s ON s.student_id = a.student_id"""
+STAFF = 'SELECT staff_id staffId, email, password_hash passwordHash, full_name fullName, is_active isActive, is_admin isAdmin, must_change_password mustChangePassword FROM admin_staff'
 STUDENT = 'SELECT student_id studentId, cccd, full_name fullName, academic_year academicYear, phone FROM student'
 BATCH = ('SELECT batch_id batchId, process_type processType, status, source_file_path sourceFilePath, decision_id decisionId, uploaded_by uploadedBy, '
          'uploaded_at uploadedAt, confirmed_by confirmedBy, confirmed_at confirmedAt FROM import_batch')
@@ -42,15 +46,21 @@ NOTIF = 'SELECT notification_id notificationId, batch_id batchId, email_id email
 JOB = ('SELECT job_id jobId, batch_id batchId, job_type jobType, status, total, succeeded, failed, created_at createdAt, started_at startedAt, '
        'finished_at finishedAt, correlation_id correlationId FROM job')
 REC_COLS = ('r.record_id recordId, r.batch_id batchId, r.archived_at archivedAt, r.retention_until retentionUntil, b.process_type processType, '
+            'b.decision_id decisionId, b.uploaded_by uploadedBy, b.confirmed_at confirmedAt, up.full_name uploadedByName, cf.full_name confirmedByName')
+REC_FROM = ('FROM work_record r JOIN import_batch b ON b.batch_id = r.batch_id JOIN admin_staff up ON up.staff_id = b.uploaded_by '
+            'LEFT JOIN admin_staff cf ON cf.staff_id = b.confirmed_by')
 REC = f'SELECT {REC_COLS} {REC_FROM}'
 DET = """SELECT d.detail_id detailId, d.record_id recordId, d.student_id studentId, d.email_id emailId, d.action, d.result, d.note, d.action_at actionAt,
   s.full_name fullName, s.cccd, s.academic_year academicYear, s.phone, a.email_address emailAddress
+  FROM work_record_detail d LEFT JOIN student s ON s.student_id = d.student_id LEFT JOIN email_account a ON a.email_id = d.email_id"""
 
 
 class MySqlRepos:
     def __init__(self, pool, conn=None):
         self.pool = pool
         self.conn = conn
+        self._lease_conn = None
+        self._lease_lock = threading.Lock()
 
     def transaction(self, fn):
         if self.conn is not None:
@@ -98,6 +108,7 @@ class MySqlRepos:
 
     # ---- staff, audit
     def _staff(self, r):
+        return {**r, **{k: bool(r[k]) for k in ('isActive', 'isAdmin', 'mustChangePassword')}} if r else None
 
     def find_staff_by_email(self, email):
         return self._staff(self.one(f'{STAFF} WHERE email = %s', [email]))
@@ -106,6 +117,19 @@ class MySqlRepos:
         return self._staff(self.one(f'{STAFF} WHERE staff_id = %s', [staff_id]))
 
     def create_staff(self, st):
+        return self.insert('INSERT INTO admin_staff (email, password_hash, full_name, is_active, is_admin, must_change_password) VALUES (%s,%s,%s,%s,%s,%s)',
+                           [st['email'], st['passwordHash'], st['fullName'], st.get('isActive', True), st.get('isAdmin', False), st.get('mustChangePassword', False)])
+
+    def list_staff(self):
+        return [self._staff(r) for r in self.q(f'{STAFF} ORDER BY staff_id')]
+
+    def update_staff(self, staff_id, patch):
+        self._update('admin_staff', 'staff_id', staff_id, patch, {'passwordHash': 'password_hash', 'isActive': 'is_active', 'isAdmin': 'is_admin',
+                                                                  'mustChangePassword': 'must_change_password'})
+
+    def lock_active_admin_ids(self):
+        """Khóa các dòng quản trị viên tới hết giao dịch."""
+        return [r['id'] for r in self.q('SELECT staff_id id FROM admin_staff WHERE is_admin AND is_active ORDER BY staff_id FOR UPDATE')]
 
     def add_audit(self, a):
         self._execute('INSERT INTO audit_log (staff_id, action, target, ip_address, created_at) VALUES (%s,%s,%s,%s,UTC_TIMESTAMP())',
@@ -135,6 +159,12 @@ class MySqlRepos:
     def insert_account(self, a):
         return self.insert('INSERT INTO email_account (student_id, email_address, status, activated_at) VALUES (%s,%s,%s,%s)',
                            [a['studentId'], a['emailAddress'], a['status'], a['activatedAt']])
+
+    def list_created_accounts(self, batch_id):
+        return self.q('SELECT a.email_address emailAddress, s.full_name fullName, a.student_id studentId, s.academic_year academicYear '
+                      'FROM work_record r JOIN work_record_detail d ON d.record_id = r.record_id JOIN email_account a ON a.email_id = d.email_id '
+                      "JOIN student s ON s.student_id = a.student_id WHERE r.batch_id = %s AND d.action = 'CREATED' AND d.result = 'SUCCESS' "
+                      'ORDER BY d.detail_id', [batch_id])
 
     def update_account(self, email_id, patch):
         self._update('email_account', 'email_id', email_id, patch, {'status': 'status', 'noticeSentAt': 'notice_sent_at', 'deletedAt': 'deleted_at'})
@@ -175,6 +205,7 @@ class MySqlRepos:
     def list_batches(self, filter=None):
         f = filter or {}
         where, p = [], []
+        for key, cond in (('type', 'b.process_type = %s'), ('status', 'b.status = %s'), ('from', 'DATE(b.uploaded_at + INTERVAL 7 HOUR) >= %s'), ('to', 'DATE(b.uploaded_at + INTERVAL 7 HOUR) <= %s')):
             if f.get(key):
                 where.append(cond)
                 p.append(f[key])
@@ -247,6 +278,8 @@ class MySqlRepos:
 
     # ---- jobs
     def insert_job(self, j):
+        return self.insert("INSERT INTO job (batch_id, job_type, status, total, created_at, correlation_id) VALUES (%s,%s,%s,%s,UTC_TIMESTAMP(),%s)",
+                           [j.get('batchId'), j['jobType'], j.get('status', 'QUEUED'), j.get('total', 0), correlation.get()])
 
     def get_job(self, job_id):
         return self.one(f'{JOB} WHERE job_id = %s', [job_id])
@@ -254,6 +287,45 @@ class MySqlRepos:
     def update_job(self, job_id, patch):
         self._update('job', 'job_id', job_id, patch, {'status': 'status', 'total': 'total', 'succeeded': 'succeeded', 'failed': 'failed',
                                                       'startedAt': 'started_at', 'finishedAt': 'finished_at'})
+
+    def requeue_running_jobs(self):
+        """Đưa các job RUNNING bị bỏ dở về hàng đợi; mọi bộ xử lý job đều lũy đẳng nên chạy lại an toàn."""
+        self._execute("UPDATE job SET status = 'QUEUED' WHERE status = 'RUNNING'")
+
+    def acquire_worker_lease(self):
+        """
+        Mỗi thời điểm chỉ một worker hoạt động (ADR-02): khóa GET_LOCK giữ trên một kết nối riêng, MySQL tự nhả khi tiến trình
+        dừng đột ngột. Worker vừa nhận khóa đưa các job dang dở về hàng đợi. Trả False nếu worker khác đang giữ khóa.
+        """
+        name = f'{self.pool.cfg.database}.worker'[:64]
+        with self._lease_lock:
+            if self._lease_conn is not None:
+                try:
+                    with self._lease_conn.cursor() as cur:
+                        cur.execute('SELECT IS_USED_LOCK(%s) = CONNECTION_ID() ok', [name])
+                        if cur.fetchone()['ok'] == 1:
+                            return True
+                except pymysql.MySQLError:
+                    pass  # mất kết nối (ví dụ MySQL khởi động lại): xin lại khóa bên dưới
+                self.release_worker_lease()
+            conn = self.pool.new_connection()
+            with conn.cursor() as cur:
+                cur.execute('SELECT GET_LOCK(%s, 0) ok', [name])
+                got = cur.fetchone()['ok'] == 1
+            if not got:
+                conn.close()
+                return False
+            self._lease_conn = conn
+            self.requeue_running_jobs()
+            return True
+
+    def release_worker_lease(self):
+        conn, self._lease_conn = self._lease_conn, None
+        if conn is not None:
+            try:
+                conn.close()
+            except pymysql.MySQLError:
+                pass
 
     def claim_next_job(self):
         """Lấy job QUEUED cũ nhất và chuyển RUNNING một cách nguyên tử (hai worker không lấy trùng một job)."""
@@ -299,6 +371,7 @@ class MySqlRepos:
     def list_records(self, filter=None):
         f = filter or {}
         where, p = [], []
+        for key, cond in (('type', 'b.process_type = %s'), ('from', 'DATE(r.archived_at + INTERVAL 7 HOUR) >= %s'), ('to', 'DATE(r.archived_at + INTERVAL 7 HOUR) <= %s')):
             if f.get(key):
                 where.append(cond)
                 p.append(f[key])

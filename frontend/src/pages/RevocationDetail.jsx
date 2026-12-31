@@ -9,6 +9,7 @@ export default function RevocationDetail() {
   useEffect(() => { load(); }, [load]);
   async function act(path) { setErr(null); try { setJobId((await api.post(`/revocations/${batchId}/${path}`)).jobId); } catch (x) { setErr(x); } }
   if (!d) return <section><ErrorBox error={err} /><p>Đang tải…</p></section>;
+  const failed = d.items.filter((i) => i.canRetry).length;
   return (
     <section>
       <p><Link to="/revocations">‹ Danh sách đợt thu hồi</Link></p>

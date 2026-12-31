@@ -1,3 +1,4 @@
+"""Sao lưu CSDL bằng mysqldump trước khi phát hành.
 Chạy: python -m scripts.backup [thư-mục-đích]   ->   backups/email_mgmt-YYYYmmdd-HHMMSS.sql
 Cần có lệnh mysqldump trong PATH (đi kèm MySQL Server).
 """

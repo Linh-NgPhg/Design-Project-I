@@ -6,6 +6,7 @@ import { ErrorBox, FileInput, JobProgress } from '../components.jsx';
 const GUIDE = {
   CREATE: 'Chọn tệp Excel theo mẫu M.01 (Mã sinh viên, Họ và tên, CCCD, Niên khóa, Số điện thoại).',
   PRESERVE: 'Chọn tệp Excel theo mẫu M.02 (Email) và đính kèm Quyết định bảo lưu (.pdf) kèm số và ngày Quyết định.',
+  REVOKE: 'Chọn tệp Excel theo mẫu M.02 (Email). Quyết định (.pdf) là tùy chọn. Thư PL.01 được gửi ở Bước 3 sau khi bạn xác nhận.',
 };
 /** Luồng 3 bước (NF-02): 1) Tải tệp, 2) Xem trước và kiểm tra, 3) Xác nhận và thực hiện. */
 export default function ImportWizard({ type }) {
@@ -17,6 +18,7 @@ export default function ImportWizard({ type }) {
 
   async function upload(e) {
     e.preventDefault(); setErr(null);
+    const missing = !file ? 'Vui lòng chọn tệp danh sách (.xlsx).'
       : type === 'PRESERVE' && !decision ? 'Vui lòng đính kèm Quyết định bảo lưu (.pdf).'
       : decision && !decisionNo.trim() ? 'Vui lòng nhập Số Quyết định.'
       : decision && !decisionDate ? 'Vui lòng chọn Ngày ký Quyết định.' : null;
@@ -32,7 +34,18 @@ export default function ImportWizard({ type }) {
     setErr(null);
     try { setPreview(await api.get(`/imports/${preview.batchId}?page=${page}&onlyErrors=${only}`)); } catch (x) { setErr(x); }
   }
+  /** send = true (chỉ Thu hồi): lưu danh sách rồi gửi PL.01 ngay trong cùng một thao tác (UC-05). */
+  async function confirm(send) {
+    if (send && !window.confirm(`Gửi thông báo thu hồi PL.01 cho ${preview.total} sinh viên?\n\nTài khoản sẽ bị xóa sau 30 ngày kể từ hôm nay. Thao tác này không thể hoàn tác.`)) return;
     setErr(null); setBusy(true);
+    try {
+      let out = await api.post(`/imports/${preview.batchId}/confirm`);
+      if (send) {
+        // Danh sách đã lưu: nếu yêu cầu gửi bị lỗi thì vẫn sang Bước 3, cán bộ gửi lại từ trang đợt thu hồi.
+        try { out = await api.post(`/revocations/${preview.batchId}/notifications`); } catch (x) { setErr(x); }
+      }
+      setResult(out); setStep(3); if (!out.jobId) setFinished(true);
+    } catch (x) { setErr(x); } finally { setBusy(false); }
   }
   const restart = () => { setStep(1); setFile(null); setDecision(null); setPreview(null); setResult(null); setFinished(false); setErr(null); setOnlyErrors(false); };
   const pages = preview ? Math.max(1, Math.ceil((onlyErrors ? preview.errorCount : preview.total) / preview.pageSize)) : 1;
@@ -45,6 +58,7 @@ export default function ImportWizard({ type }) {
       {step === 1 && (
         <form className="card" onSubmit={upload} noValidate>
           <p>{GUIDE[type]} <button type="button" className="link" onClick={() => api.download(`/templates/${type}`, type === 'CREATE' ? 'M.01.xlsx' : 'M.02.xlsx')}>Tải mẫu</button></p>
+          <div className="field">Tệp danh sách (.xlsx)<FileInput accept=".xlsx" file={file} onChange={setFile} /></div>
           {type !== 'CREATE' && (<>
             <div className="field">Quyết định (.pdf){type === 'PRESERVE' ? ' – bắt buộc' : ' – tùy chọn'}<FileInput accept=".pdf" file={decision} onChange={setDecision} /></div>
             {decision && <div className="row"><label>Số Quyết định<input value={decisionNo} onChange={(e) => setNo(e.target.value)} placeholder="123/QĐ-ĐHYHN" required /></label>
@@ -69,11 +83,17 @@ export default function ImportWizard({ type }) {
             <button className="secondary" disabled={preview.page >= pages} onClick={() => load(preview.page + 1, onlyErrors)}>Sau ›</button></div>
           <div className="row">
             <button className="secondary" onClick={restart}>Tải lại tệp khác</button>
+            {type === 'REVOKE' && <button className="secondary" disabled={busy || preview.errorCount > 0} onClick={() => confirm(false)}>Chỉ lưu danh sách (gửi sau)</button>}
+            <button disabled={busy || preview.errorCount > 0} onClick={() => confirm(type === 'REVOKE')}>{type === 'REVOKE' ? 'Xác nhận và gửi thông báo PL.01' : `Xác nhận và ${type === 'CREATE' ? 'tạo tài khoản' : 'bảo lưu'}`}</button>
           </div>
         </div>
       )}
       {step === 3 && result && (
         <div className="card">
+          {result.jobId ? <><h2>{finished ? 'Hoàn tất' : type === 'REVOKE' ? 'Đang gửi thông báo PL.01' : 'Đang thực hiện'}</h2><JobProgress jobId={result.jobId} onDone={() => setFinished(true)} />
+            {finished && type === 'CREATE' && <div className="alert info"><p>Tải danh sách email để giao cho sinh viên. <b>Mật khẩu ban đầu là mã sinh viên</b>; sinh viên phải đổi mật khẩu ở lần đăng nhập đầu.</p>
+              <button onClick={() => api.download(`/imports/${preview.batchId}/credentials`, `tai-khoan-lo-${preview.batchId}.xlsx`).catch(setErr)}>Tải danh sách tài khoản (.xlsx)</button></div>}
+            {type === 'REVOKE' && <p><Link to={`/revocations/${preview.batchId}`}>Xem chi tiết đợt thu hồi, ngày dự kiến xóa và gửi lại thư lỗi ›</Link></p>}</>
             : <><h2>Đã lưu danh sách thu hồi</h2><p>Trạng thái: <b>Chưa gửi thông báo</b>. Chưa có thư nào được gửi.</p><Link to={`/revocations/${preview.batchId}`}>Đi tới đợt thu hồi để gửi thông báo PL.01 ›</Link></>}
           <p><button className="secondary" onClick={restart}>Xử lý danh sách khác</button></p>
         </div>

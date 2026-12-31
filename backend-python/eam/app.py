@@ -26,12 +26,14 @@ def _json_default(o):
 
 
 class JSONProvider(DefaultJSONProvider):
+    """JSON: giữ tiếng Việt, giữ thứ tự khóa, thời điểm dạng ISO 8601 (…Z)."""
     ensure_ascii = False
     sort_keys = False
     default = staticmethod(_json_default)
 
 
 def register_correlation(app):
+    """Mỗi yêu cầu có một mã tương quan (X-Request-Id), đi vào log, job và phản hồi."""
     @app.before_request
     def start_correlation():
         incoming = request.headers.get('X-Request-Id', '')

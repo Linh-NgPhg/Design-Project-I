@@ -4,15 +4,23 @@ import re
 from ..config import EMAIL_DOMAIN
 
 STATUS_VI = {'ACTIVE': 'Đang hoạt động', 'PRESERVED': 'Đã bảo lưu', 'PENDING_DELETION': 'Chờ xóa', 'DELETED': 'Đã xóa'}
+# Độ dài tối đa theo cột CSDL (migrations/001_schema.sql)
+MAX_LEN = {'studentId': 20, 'cccd': 20, 'fullName': 100, 'academicYear': 20, 'phone': 15, 'email': 100}
 _CCCD = re.compile(r'[0-9]{12}')
 _PHONE = re.compile(r'[0-9+().\s-]{8,15}')
 
 
 def _err(row_no, column, error_code, message):
+    return {'rowNo': row_no, 'columnName': column, 'errorCode': error_code, 'message': message[:255]}
 
 
 def _blank(n, label):
     return _err(n, label, 'E-ROW', f'Dòng {n}, cột "{label}": đang để trống. Điền {label.lower()} cho dòng này rồi tải lại tệp.')
+
+
+def _too_long(r, key, label):
+    n, size = r['rowNo'], len(r[key])
+    return _err(n, label, 'E-ROW', f'Dòng {n}, cột "{label}": dài {size} ký tự, tối đa {MAX_LEN[key]} ký tự. Sửa lại rồi tải lại tệp.')
 
 
 def _check_fields(r, errors):
@@ -20,6 +28,8 @@ def _check_fields(r, errors):
     for key, label in (('studentId', 'Mã sinh viên'), ('fullName', 'Họ và tên'), ('academicYear', 'Niên khóa')):
         if not r[key]:
             errors.append(_blank(n, label))
+        elif len(r[key]) > MAX_LEN[key]:
+            errors.append(_too_long(r, key, label))
     if not r['cccd']:
         errors.append(_blank(n, 'CCCD'))
     elif not _CCCD.fullmatch(r['cccd']):
@@ -70,6 +80,9 @@ def account_validator(allowed, action_vi):
             email = (r['email'] or '').lower()
             if not email:
                 errors.append(_blank(n, 'Email'))
+                continue
+            if len(email) > MAX_LEN['email']:
+                errors.append(_too_long(r, 'email', 'Email'))
                 continue
             if not email.endswith(EMAIL_DOMAIN):
                 errors.append(_err(n, 'Email', 'E-ROW', f'Dòng {n}, cột "Email": "{r["email"]}" không thuộc miền {EMAIL_DOMAIN}. Sửa lại rồi tải lại tệp.'))

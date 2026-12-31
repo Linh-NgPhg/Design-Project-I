@@ -6,6 +6,7 @@ from flask import Response, g, jsonify, request
 from ..errors import AppError
 from ..middleware.session_store import COOKIE_NAME, MAX_AGE_SECONDS
 from ..middleware.upload import uploaded_file
+from ..util.excel import write_credentials, write_template
 
 XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
@@ -43,6 +44,10 @@ def controllers(s, sessions, secure_cookies=False):  # noqa: C901  (hàm dựng:
         old = request.cookies.get(COOKIE_NAME)
         if old:
             sessions.destroy(old)  # tạo phiên mới khi đăng nhập (chống session fixation)
+        return start_session(jsonify(staff), staff['staffId'])
+
+    def start_session(res, staff_id):
+        res.set_cookie(COOKIE_NAME, sessions.create(staff_id), max_age=MAX_AGE_SECONDS, httponly=True, samesite='Lax', secure=secure_cookies, path='/')
         return res
 
     def logout():
@@ -54,6 +59,31 @@ def controllers(s, sessions, secure_cookies=False):  # noqa: C901  (hàm dựng:
         return res
 
     def me():
+        return jsonify(s.auth.public_staff(g.staff))
+
+    def change_password():
+        body, staff_id = _json_body(), g.staff['staffId']
+        s.auth.change_password(g.staff, body.get('currentPassword'), body.get('newPassword'), request.remote_addr)
+        sessions.destroy_staff(staff_id)  # đăng xuất mọi thiết bị khác, thiết bị này nhận phiên mới
+        return start_session(jsonify(s.auth.public_staff(s.repos.find_staff_by_id(staff_id))), staff_id)
+
+    def staff_list():
+        return jsonify(s.staff.list())
+
+    def staff_create():
+        body = _json_body()
+        return jsonify(s.staff.create(g.staff, body.get('email'), body.get('fullName'), body.get('isAdmin'), request.remote_addr)), 201
+
+    def staff_update(staff_id):
+        out = s.staff.update(g.staff, to_id(staff_id), _json_body(), request.remote_addr)
+        if not out['isActive']:
+            sessions.destroy_staff(out['staffId'])
+        return jsonify(out)
+
+    def staff_reset_password(staff_id):
+        out = s.staff.reset_password(g.staff, to_id(staff_id), request.remote_addr)
+        sessions.destroy_staff(out['staffId'])
+        return jsonify(out)
 
     def dashboard():
         return jsonify(s.dashboard.overview())
@@ -77,6 +107,12 @@ def controllers(s, sessions, secure_cookies=False):  # noqa: C901  (hàm dựng:
     def confirm(batch_id):
         out = s.imports.confirm(to_id(batch_id), g.staff, request.remote_addr)
         return jsonify(out), (202 if out.get('jobId') else 200)
+
+    def credentials(batch_id):
+        bid = to_id(batch_id)
+        rows = s.accounts.initial_credentials(bid)
+        s.repos.add_audit({'staffId': g.staff['staffId'], 'action': 'EXPORT_CREDENTIALS', 'target': f'import_batch {bid}', 'ip': request.remote_addr})
+        return _download(write_credentials(rows), XLSX, f'tai-khoan-lo-{bid}.xlsx')
 
     def revocations():
         return jsonify(s.revocations.list(_filter_of(request.args)))
@@ -113,4 +149,6 @@ def controllers(s, sessions, secure_cookies=False):  # noqa: C901  (hàm dựng:
         f = s.work_records.decision_file(to_id(record_id))
         return _download(f['buffer'], 'application/pdf', f['name'])
 
+    return {fn.__name__: fn for fn in (login, logout, me, change_password, staff_list, staff_create, staff_update, staff_reset_password,
+                                       dashboard, metrics, template, upload, preview, confirm, credentials, revocations, revocation, send_notices,
                                        retry_notices, job, accounts, account, records, record, export_record, decision)}

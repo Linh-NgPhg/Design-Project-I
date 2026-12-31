@@ -14,6 +14,7 @@ class MockEmailSystemAdapter:
         if self.down or email in self.fail_for:
             raise AppError('E-EMAIL-SYSTEM')
 
+    def create_account(self, email, full_name, student_id, initial_password=None):
         self.calls.append(('create', email))
         self._check(email)
         if email not in self.accounts:

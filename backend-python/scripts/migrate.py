@@ -1,5 +1,6 @@
 """Chạy các tệp migrations/NNN_*.sql theo thứ tự (bỏ qua những tệp đã chạy, ghi vào bảng schema_migrations).
 Chạy lên:  python -m scripts.migrate
+Chạy xuống một bước (rollback): python -m scripts.migrate --down   (dùng tệp migrations/down/NNN_*.down.sql)
 """
 import re
 import sys
@@ -42,6 +43,10 @@ def main(down=False):
     conn = pymysql.connect(host=cfg.host, port=cfg.port, user=cfg.user, password=cfg.password, charset='utf8mb4', autocommit=True)
     try:
         with conn.cursor() as cur:
+            # api và worker cùng chạy migrate khi khởi động: chỉ một tiến trình được đổi lược đồ tại một thời điểm
+            cur.execute('SELECT GET_LOCK(%s, 120)', [f'{cfg.database}.migrate'[:64]])
+            if cur.fetchone()[0] != 1:
+                raise SystemExit('Một tiến trình khác đang migrate quá lâu, hãy thử lại.')
             cur.execute(f'CREATE DATABASE IF NOT EXISTS `{cfg.database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci')
             cur.execute(f'USE `{cfg.database}`')
             cur.execute('CREATE TABLE IF NOT EXISTS schema_migrations (name VARCHAR(100) PRIMARY KEY, applied_at DATETIME NOT NULL)')

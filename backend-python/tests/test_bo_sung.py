@@ -1,3 +1,4 @@
+"""Các phần báo cáo mô tả: màn hình Tổng quan (E-DELETE), nhật ký truy cập trái phép (QS-05), metrics và mã tương quan."""
 from datetime import datetime
 
 from eam import correlation

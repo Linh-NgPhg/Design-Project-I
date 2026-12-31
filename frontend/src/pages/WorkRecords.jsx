@@ -12,10 +12,13 @@ export default function WorkRecords() {
       <div className="row"><label>Quy trình<select value={type} onChange={(e) => setType(e.target.value)}><option value="">Tất cả</option>{Object.entries(TYPE_VI).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <label>Từ ngày<input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label><label>Đến ngày<input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label></div>
       <ErrorBox error={err} />
+      <table><thead><tr><th>Hồ sơ</th><th>Quy trình</th><th>Lập lúc</th><th>Hạn lưu</th><th>Người xử lý</th><th>Số dòng</th><th /></tr></thead>
+        <tbody>{list.map((r) => <tr key={r.recordId}><td>#{r.recordId}</td><td>{TYPE_VI[r.processType]}</td><td>{fmt(r.archivedAt)}</td><td>{r.retentionUntil.split('-').reverse().join('/')}</td><td>{r.confirmedByName || r.uploadedByName}</td><td>{r.detailCount}</td>
           <td><button className="link" onClick={() => run(api.get(`/work-records/${r.recordId}`).then(setSel))}>Chi tiết</button>{' · '}
             <button className="link" onClick={() => run(api.download(`/work-records/${r.recordId}/export`, `ho-so-${r.recordId}.xlsx`))}>Xuất Excel</button>
             {r.decisionId && <>{' · '}<button className="link" onClick={() => run(api.download(`/work-records/${r.recordId}/decision`, `quyet-dinh-${r.recordId}.pdf`))}>Quyết định</button></>}</td></tr>)}</tbody></table>
       {sel && <div className="card"><div className="card-head"><h2>Hồ sơ #{sel.recordId}{sel.decision ? ` · Quyết định ${sel.decision.decisionNo}` : ''}</h2><button className="secondary" onClick={() => setSel(null)} title="Đóng">Đóng ✕</button></div>
+        <p className="muted">Người tải danh sách: {sel.uploadedByName}{sel.confirmedByName && <> · Người xác nhận: {sel.confirmedByName}, lúc {fmt(sel.confirmedAt)}</>}</p>
         <table><thead><tr><th>Mã SV</th><th>Họ tên</th><th>Email</th><th>Thao tác</th><th>Kết quả</th><th>Ghi chú</th></tr></thead>
           <tbody>{sel.details.map((d) => <tr key={d.detailId} className={d.result === 'FAILED' ? 'err' : ''}><td>{d.studentId}</td><td>{d.fullName}</td><td>{d.emailAddress}</td><td>{ACTION_VI[d.action] || d.action}</td><td>{RESULT_VI[d.result] || d.result}</td><td>{d.note}</td></tr>)}</tbody></table></div>}
     </section>

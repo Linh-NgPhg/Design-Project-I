@@ -2,6 +2,8 @@ line-length = 220
 target-version = "py310"
 
 [lint]
+# Các khối "except Exception" là chủ ý (cô lập lỗi từng dòng/từng job), nên không bật BLE.
 select = ["E", "F", "W", "B", "I", "C901"]
 
 [lint.mccabe]
+max-complexity = 10  # cảnh báo khi độ phức tạp cyclomatic vượt 10

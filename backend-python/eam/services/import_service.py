@@ -2,13 +2,16 @@ import os
 import re
 import secrets
 import time
+from datetime import date
 
 from .. import metrics
 from ..errors import AppError
 from ..util.dates import utcnow
 from ..util.excel import read_list
+from .row_validators import MAX_LEN, validator_for
 
 BATCH_TYPES = ['CREATE', 'PRESERVE', 'REVOKE']
+EXCEL_EXTENSIONS = ['.xlsx']
 JOB_OF = {'CREATE': 'CREATE_ACCOUNTS', 'PRESERVE': 'PRESERVE_ACCOUNTS'}
 
 
@@ -18,6 +21,22 @@ def _ext(name):
 
 def _is_pdf(f):
     return bool(f) and _ext(f.original_name) == '.pdf' and (f.content or b'')[:4] == b'%PDF'
+
+
+def _valid_decision(f, no, day):
+    """Quyết định phải là .pdf, kèm số (tối đa 50 ký tự) và ngày ký có thật."""
+    if not _is_pdf(f) or not no or len(no) > 50 or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', day or ''):
+        return False
+    try:
+        return bool(date.fromisoformat(day))
+    except ValueError:
+        return False
+
+
+def _stored_row(r, type_):
+    """Dòng lưu cho bản xem trước: cắt theo độ dài cột (dòng quá dài đã bị đánh dấu lỗi). Email trong tệp M.01 bị bỏ qua vì website tự sinh."""
+    out = {k: r[k][:MAX_LEN[k]] for k in ('studentId', 'cccd', 'fullName', 'academicYear', 'phone')}
+    return {'rowNo': r['rowNo'], **out, 'emailAddress': '' if type_ == 'CREATE' else r['email'].lower()[:MAX_LEN['email']]}
 
 
 class ImportService:
@@ -36,21 +55,29 @@ class ImportService:
 
     def validate(self, staff, file, type_, decision=None, decision_no=None, decision_date=None, ip=None):
         """
+        Tiền điều kiện: file là .xlsx và không vượt giới hạn; type_ thuộc {CREATE, PRESERVE, REVOKE};
         nếu type_ = PRESERVE thì decision là .pdf kèm số và ngày Quyết định.
         Hậu điều kiện: tạo ImportBatch VALIDATED, mỗi dòng có danh sách lỗi; không đổi Student và EmailAccount.
         """
         if not file:
             raise AppError('E-FILE-FORMAT')
+        if _ext(file.original_name) == '.xls':
+            raise AppError('E-FILE-FORMAT', f'Tệp "{file.original_name}" là định dạng Excel cũ (.xls). Hãy mở tệp bằng Excel, chọn File > Save As > Excel Workbook (.xlsx) rồi tải lại.')
         if _ext(file.original_name) not in EXCEL_EXTENSIONS:
+            raise AppError('E-FILE-FORMAT', f'Tệp "{file.original_name}" không phải Excel. Hãy chọn tệp .xlsx theo mẫu M.01/M.02.')
         if file.size > self.config.max_upload_bytes:
             raise AppError('E-FILE-SIZE')
         if type_ not in BATCH_TYPES:
             raise AppError('E-TEMPLATE', 'Loại quy trình không hợp lệ (CREATE, PRESERVE hoặc REVOKE).')
         if type_ == 'PRESERVE' and not decision:
             raise AppError('E-DECISION')
+        if decision and not _valid_decision(decision, decision_no, decision_date):
+            raise AppError('E-DECISION')
 
         started = time.perf_counter()
         rows = read_list(file.content, type_)
+        if not rows:
+            raise AppError('E-ROW', 'Tệp không có dòng dữ liệu nào dưới dòng tiêu đề. Điền danh sách vào tệp rồi tải lại.')
         errors = validator_for(type_)(rows, self.repos)
         metrics.import_validate.observe(time.perf_counter() - started)
         source_path = self._store('imports', file, _ext(file.original_name))
@@ -60,6 +87,7 @@ class ImportService:
             decision_id = tx.insert_decision({'decisionNo': decision_no, 'issuedDate': decision_date, 'pdfPath': decision_path}) if decision else None
             batch_id = tx.insert_batch({'processType': type_, 'status': 'VALIDATED', 'sourceFilePath': source_path, 'decisionId': decision_id,
                                         'uploadedBy': staff['staffId'], 'uploadedAt': self.clock()})
+            tx.insert_rows(batch_id, [_stored_row(r, type_) for r in rows])
             tx.insert_errors(batch_id, errors)
             tx.add_audit({'staffId': staff['staffId'], 'action': 'UPLOAD_BATCH', 'target': f'batch {batch_id}', 'ip': ip})
             return batch_id

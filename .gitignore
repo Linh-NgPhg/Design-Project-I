@@ -9,3 +9,6 @@ __pycache__/
 .ruff_cache/
 backend-python/storage/
 backend-python/backups/
+# Giao diện đã build sẵn để người tải về không cần Node.js
+!frontend/dist/
+.coverage

@@ -1,5 +1,6 @@
 from datetime import datetime
 
+from eam.util.dates import UTC, compute_deletion_date, compute_retention_until, ymd
 from eam.util.vn import base_local_part, generate_address
 
 
@@ -32,6 +33,13 @@ class TestQuyTacNgay:  # TC-17, DR-04
         assert not ('2026-12-30' >= due)  # ngày thứ 29: chưa đến hạn
         assert '2026-12-31' >= due  # ngày thứ 30: đến hạn
         assert '2027-01-01' >= due
+
+    def test_tc11_tinh_theo_ngay_viet_nam(self):
+        # 06:30 ngày 01/12 giờ Việt Nam vẫn là 30/11 theo UTC
+        assert compute_deletion_date(datetime(2026, 11, 30, 23, 30, tzinfo=UTC)) == '2026-12-31'
+        assert ymd(datetime(2026, 11, 30, 16, 59, tzinfo=UTC)) == '2026-11-30'
+        assert ymd(datetime(2026, 11, 30, 17, 0, tzinfo=UTC)) == '2026-12-01'
+        assert compute_retention_until(datetime(2026, 11, 30, 23, 30, tzinfo=UTC)) == '2031-12-01'
 
     def test_han_luu_5_nam(self):
         assert compute_retention_until(self.sent) == '2031-12-01'

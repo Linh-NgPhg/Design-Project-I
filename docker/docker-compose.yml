@@ -1,3 +1,5 @@
+# Môi trường phát triển/staging: api + worker + MySQL + webmail mô phỏng. Hệ thống email là webmail mô phỏng (EMAIL_MODE=school qua Admin API), không gửi thư thật.
+name: eam   # cố định tên dự án để dữ liệu (volume) không phụ thuộc tên thư mục
 services:
   db:
     image: mysql:8.0
@@ -6,13 +8,30 @@ services:
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-change-me}
     volumes: [dbdata:/var/lib/mysql]
     healthcheck:
+      # 127.0.0.1 (TCP): lần đầu MySQL chạy một máy chủ tạm chỉ nghe socket, dùng localhost sẽ báo sẵn sàng quá sớm
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${DB_PASSWORD:-change-me}"]
       interval: 5s
       timeout: 5s
       retries: 20
   api:
+    build: { context: .., dockerfile: docker/Dockerfile }
     ports: ["8080:8080"]
+    env_file: [../.env]
+    environment: { DB_HOST: db, DB_USER: root, DB_NAME: email_mgmt, FILE_STORAGE_PATH: /data/storage, EMAIL_MODE: school, SCHOOL_API_URL: 'http://webmail:8081/admin-api', SCHOOL_API_TOKEN: '${SCHOOL_API_TOKEN:-dev-school-token}' }
     volumes: [storage:/data/storage]
+    depends_on: { db: { condition: service_healthy }, webmail: { condition: service_started } }
+    command: ["sh", "-c", "until python -m scripts.migrate; do sleep 3; done; (ADMIN_EMAIL=$${ADMIN_EMAIL:-canbo@daihocyhanoi.edu.vn} ADMIN_PASSWORD=$${ADMIN_PASSWORD:-Passw0rd!} python -m scripts.seed_admin || true); python -m eam.server"]
   worker:
+    build: { context: .., dockerfile: docker/Dockerfile }
+    env_file: [../.env]
+    environment: { DB_HOST: db, DB_USER: root, DB_NAME: email_mgmt, FILE_STORAGE_PATH: /data/storage, EMAIL_MODE: school, SCHOOL_API_URL: 'http://webmail:8081/admin-api', SCHOOL_API_TOKEN: '${SCHOOL_API_TOKEN:-dev-school-token}' }
     volumes: [storage:/data/storage]
     depends_on: { db: { condition: service_healthy }, api: { condition: service_started } }
     command: ["sh", "-c", "until python -m scripts.migrate; do sleep 3; done; python -m eam.worker"]
+  webmail:   # webmail sinh viên MÔ PHỎNG, đóng vai hệ thống email của Trường (Microsoft 365) qua Admin API
+    build: { context: .., dockerfile: docker/Dockerfile }
+    ports: ["8081:8081"]
+    environment: { WEBMAIL_DB: /data/webmail/webmail.sqlite3, SCHOOL_API_TOKEN: '${SCHOOL_API_TOKEN:-dev-school-token}' }
+    volumes: [webmaildata:/data/webmail]
+    command: ["python", "-m", "webmail_sim"]
+volumes: { dbdata: {}, storage: {}, webmaildata: {} }

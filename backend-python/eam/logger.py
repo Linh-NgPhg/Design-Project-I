@@ -20,6 +20,7 @@ def log(level, fields):
     entry = {'ts': iso(utcnow()), 'level': level.upper(), **fields}
     cid = correlation.get()
     if cid and 'correlationId' not in entry:
+        entry['correlationId'] = cid  # mã tương quan của yêu cầu hoặc job đang xử lý
     sys.stdout.write(json.dumps(entry, ensure_ascii=False, default=str) + '\n')
     sys.stdout.flush()
 

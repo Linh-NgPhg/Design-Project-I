@@ -1,12 +1,19 @@
 @echo off
 chcp 65001 >nul
+rem Chay day du voi MySQL that: migrate, tao can bo, worker (cua so rieng), API.
+rem Can: MySQL Server 8 dang chay, tep .env (sao chep tu .env.example, dien DB_PASSWORD la mat khau root MySQL).
+cd /d "%~dp0.."
 if not exist ".env" (
+  echo Chua co tep .env. Hay chay: copy .env.example .env o thu muc goc cua project, roi sua DB_PASSWORD.
   pause & exit /b 1
 )
 for /f "usebackq eol=# tokens=1,* delims==" %%a in (".env") do (
   for /f "tokens=1" %%v in ("%%b") do set "%%a=%%v"
 )
 set DB_HOST=localhost
+set EMAIL_MODE=school
+set SCHOOL_API_URL=http://localhost:8081/admin-api
+if not defined SCHOOL_API_TOKEN set SCHOOL_API_TOKEN=dev-school-token
 if not defined ADMIN_EMAIL set ADMIN_EMAIL=canbo@daihocyhanoi.edu.vn
 if not defined ADMIN_PASSWORD set ADMIN_PASSWORD=Passw0rd!
 cd backend-python
@@ -17,7 +24,10 @@ if not exist ".venv\Scripts\python.exe" (
 )
 ".venv\Scripts\python.exe" -m scripts.migrate || goto :err
 ".venv\Scripts\python.exe" -m scripts.seed_admin || goto :err
+start "EAM webmail" ".venv\Scripts\python.exe" -m webmail_sim
 start "EAM worker" ".venv\Scripts\python.exe" -m eam.worker
+echo Website quan ly : http://localhost:8080  -  dang nhap: %ADMIN_EMAIL% / %ADMIN_PASSWORD%
+echo Webmail sinh vien (mo phong): http://localhost:8081
 echo Nhan Ctrl+C de dung API (dong cua so "EAM worker" de dung worker).
 ".venv\Scripts\python.exe" -m eam.server
 goto :eof

@@ -1,12 +1,28 @@
 from ..errors import AppError
 from ..logger import noop_log
 from ..util.dates import compute_deletion_date, utcnow
+from .row_validators import STATUS_VI
 
 PL01_SUBJECT = 'Thông báo thu hồi tài khoản email sinh viên (PL.01)'
 
 
+SENDABLE = ('ACTIVE', 'PRESERVED')  # chỉ các trạng thái này được chuyển sang PENDING_DELETION
+
+
+def _dmy(day):
+    return '/'.join(reversed(str(day).split('-')))
+
+
+def render_pl01(full_name, email_address, deletion_date, decision=None):
+    """Nội dung theo mẫu PL.01.CNTT&TT.09; số và ngày Quyết định chỉ có khi đợt thu hồi đính kèm Quyết định."""
+    basis = f'Thực hiện Quyết định số {decision["decisionNo"]} ngày {_dmy(decision["issuedDate"])}, tài' if decision else 'Tài'
     return '\n'.join([
         f'Kính gửi bạn {full_name},', '',
+        f'{basis} khoản email {email_address} của bạn sẽ được thu hồi theo quy định của Trường Đại học Y Hà Nội.',
+        f'Tài khoản sẽ bị xóa vĩnh viễn vào ngày {_dmy(deletion_date)} (30 ngày kể từ ngày gửi thông báo này).',
+        'Hãy sao lưu dữ liệu cần thiết sang địa chỉ thư khác hoặc máy tính cá nhân trước thời hạn trên.', '',
+        'Cần hỗ trợ, vui lòng liên hệ Phòng Công nghệ thông tin và Truyền thông: Phòng 320, tầng 3, nhà A1; '
+        'điện thoại 024 38523798 (máy lẻ 3198); email support@hmu.edu.vn.', '',
         'Phòng Công nghệ thông tin và Truyền thông',
     ])
 
@@ -20,6 +36,7 @@ class NotificationService:
         Mỗi tài khoản có một Notification SENT hoặc FAILED. SENT: tài khoản -> PENDING_DELETION, noticeSentAt = sentAt
         (ngày xóa = +30 ngày do CSDL sinh). FAILED: trạng thái tài khoản không đổi, chưa đặt ngày xóa.
         Thư đã SENT không bao giờ gửi lần hai (lũy đẳng, cũng là cơ chế "gửi lại thư lỗi").
+        Tài khoản đã được thông báo ở đợt khác: không gửi thêm thư và không dời ngày xóa.
         """
         batch = self.repos.get_batch(job['batchId'])
         if not batch or batch['processType'] != 'REVOKE' or batch['status'] not in ('NOTICE_PENDING', 'NOTICE_SENT'):
@@ -27,16 +44,27 @@ class NotificationService:
         batch_id = batch['batchId']
         record_id = self.work_records.ensure_record(batch_id)
         rows = self.repos.all_rows(batch_id)
+        decision = self.repos.get_decision(batch['decisionId']) if batch['decisionId'] else None
+        notices = {n['emailId']: n['status'] for n in self.repos.list_notifications(batch_id)}
         todo = []
         for r in rows:
             acc = self.repos.find_account_by_address(r['emailAddress'])
+            before = notices.get(acc['emailId']) if acc else None
+            if acc and (before is None or (before == 'FAILED' and acc['status'] in SENDABLE)):
                 todo.append((r, acc))
+        job['succeeded'] = job.get('succeeded') or 0  # khác 0 khi worker mới chạy tiếp tác vụ dang dở
         job['failed'] = 0
+        self.repos.update_job(job['jobId'], {'total': job['succeeded'] + len(todo), 'succeeded': job['succeeded'], 'failed': 0})
         for row, acc in todo:
             sent_at = self.clock()
             ok, note = True, None
+            if acc['status'] == 'PENDING_DELETION':
+                ok, note = False, f'E-STATE: Tài khoản {acc["emailAddress"]} đã được gửi PL.01 ở đợt khác; ngày xóa {_dmy(acc["scheduledDeletionDate"])} giữ nguyên.'
+            elif acc['status'] not in SENDABLE:
+                ok, note = False, f'E-STATE: Tài khoản {acc["emailAddress"]} đang ở trạng thái {STATUS_VI[acc["status"]]}.'
             else:
                 try:
+                    self.mailer.send(acc['emailAddress'], PL01_SUBJECT, render_pl01(acc['fullName'], acc['emailAddress'], compute_deletion_date(sent_at), decision))
                 except Exception as e:
                     ok, note = False, f'E-SEND: {e}'[:250]
                     self.log('warn', {'event': 'notice_failed', 'batchId': batch_id, 'jobId': job['jobId'], 'reason': str(e)})

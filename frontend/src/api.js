@@ -17,6 +17,7 @@ async function request(method, url, body, isForm) {
 export const api = {
   get: (u) => request('GET', u),
   post: (u, b) => request('POST', u, b),
+  patch: (u, b) => request('PATCH', u, b),
   upload: (u, form) => request('POST', u, form, true),
   async download(u, filename) {
     const blob = await request('GET', u);

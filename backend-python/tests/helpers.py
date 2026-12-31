@@ -38,12 +38,16 @@ def student(i, name=None, cccd=None):
     return [i, f'2024{i:04d}', name or f'Nguyễn Văn Sv{_LETTERS[i % 26]}', cccd or f'001099{i:06d}', '2024-2030', '0900000000']
 
 
+def setup(repos=None, max_upload_bytes=None, frontend_dist=None, gateway=None, mailer=None):
     repos = repos or MemoryRepos()
+    gateway = gateway or MockEmailSystemAdapter()
+    mailer = mailer or MockMailSender()
     cfg = load({})
     cfg.file_storage_path = tempfile.mkdtemp(prefix='eam-')
     cfg.max_upload_bytes = max_upload_bytes or 1024 * 1024
     clock = SimpleNamespace(now=datetime(2026, 12, 1, 9, 0, tzinfo=UTC))
     services = build_services(repos, gateway, mailer, cfg, clock=lambda: clock.now)
+    staff_id = repos.create_staff({'email': 'canbo@daihocyhanoi.edu.vn', 'passwordHash': services.auth.hash('Passw0rd!'), 'fullName': 'Cán bộ Thử', 'isAdmin': True})
     app = create_app(services, frontend_dist=frontend_dist or tempfile.mkdtemp(prefix='eam-nodist-') + '/none')
     return SimpleNamespace(repos=repos, gateway=gateway, mailer=mailer, cfg=cfg, clock=clock, services=services, app=app,
                            staff={'staffId': staff_id}, staff_id=staff_id)
@@ -108,4 +112,5 @@ def raises_code(code, fn, *args, **kwargs):
 
 
 def subset(actual, expected):
+    """So khớp một phần các khóa của dict (một tầng)."""
     return all(actual.get(k) == v for k, v in expected.items())

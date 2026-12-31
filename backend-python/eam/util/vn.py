@@ -1,4 +1,6 @@
+"""Xử lý tiếng Việt, sinh địa chỉ email và mật khẩu tạm của cán bộ."""
 import re
+import secrets
 import unicodedata
 
 from ..config import EMAIL_DOMAIN
@@ -37,3 +39,12 @@ def generate_address(full_name, academic_year, is_taken):
         if not is_taken(addr):
             return addr
     raise RuntimeError('Không sinh được địa chỉ email duy nhất')
+
+
+def generate_initial_password(length=10):
+    """Mật khẩu tạm ngẫu nhiên cho cán bộ, có chữ hoa, chữ thường, chữ số; bỏ ký tự dễ nhầm (0/O, 1/l/I)."""
+    upper, lower, digits = 'ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789'
+    chars = [secrets.choice(upper), secrets.choice(lower), secrets.choice(digits)]
+    chars += [secrets.choice(upper + lower + digits) for _ in range(length - 3)]
+    secrets.SystemRandom().shuffle(chars)
+    return ''.join(chars)

@@ -13,6 +13,7 @@ COPY backend-python/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend-python/eam ./eam
 COPY backend-python/scripts ./scripts
+COPY backend-python/webmail_sim ./webmail_sim
 COPY backend-python/migrations ./migrations
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 EXPOSE 8080

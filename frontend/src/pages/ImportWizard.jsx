@@ -107,7 +107,6 @@ export default function ImportWizard({ type }) {
           <p><button className="secondary" onClick={restart}>Xử lý danh sách khác</button></p>
         </div>
       )}
-      {type !== 'REVOKE' && step === 1 && <p className="muted">Thu hồi tài khoản: <Link to="/revoke">tải danh sách thu hồi</Link>.</p>}
     </section>
   );
 }

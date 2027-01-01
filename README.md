@@ -101,7 +101,8 @@ backend-python/eam/
   routes/ controllers/      Route -> Controller (không chứa nghiệp vụ)
   middleware/               xác thực phiên, nhận tệp tải lên, xử lý lỗi tập trung, kho phiên
   services/                 AuthService, ImportService, AccountService, NotificationService,
-                            RevocationService, DeletionScheduler, WorkRecordService, JobService/JobWorker
+                            RevocationService, DeletionScheduler, WorkRecordService, DashboardService,
+                            JobService/JobWorker
   repositories/             MySqlRepos (thật) và MemoryRepos (kiểm thử/demo) cùng hợp đồng
   integration/              IEmailSystemGateway: EmailSystemAdapter (thật) | MockEmailSystemAdapter;
                             IMailSender: SmtpMailSender | SchoolApiMailSender | MockMailSender; adapter_factory (EMAIL_MODE)
@@ -134,7 +135,7 @@ Xem `.env.example`. Hai chế độ email: `EMAIL_MODE=mock` (giả lập trong 
 - **Worker:** mỗi thời điểm chỉ một worker chạy (khóa `GET_LOCK` của MySQL). Worker dừng đột ngột thì worker khởi động sau tự chạy tiếp tác vụ dang dở,
   không tạo trùng tài khoản. Trường hợp duy nhất có thể lặp: tắt đúng lúc vừa gửi xong một thư mà chưa kịp ghi kết quả thì thư đó được gửi lại.
 - **Log JSON** có `ts, level, event, batchId, jobId, reason`; không ghi CCCD và mật khẩu.
-- **Mã tương quan:** mỗi yêu cầu có `X-Request-Id` (nhận từ client hoặc tự sinh), được lưu vào `job.correlation_id`, nên log của API,
-  worker và adapter cùng mang `correlationId` để lần theo một yêu cầu.
+- **Mã tương quan:** mỗi yêu cầu có `X-Request-Id` (nhận từ client hoặc tự sinh), được lưu vào `job.correlation_id`, nên log của API
+  và worker cùng mang `correlationId` để lần theo một yêu cầu.
 - **Metrics:** `GET /api/v1/metrics` trả `import_validate_seconds`, `jobs_total{type,status}`, `notices_total{result}`, `account_deletions_total`.
 - **HTTPS:** đặt proxy HTTPS (nginx/Caddy) phía trước cổng 8080 và đặt `COOKIE_SECURE=true`.

@@ -88,9 +88,12 @@ def _sheet_rows(content):
     if content[:4] == _OLE_MAGIC:
         raise AppError('E-FILE-FORMAT', 'Nội dung tệp là định dạng Excel cũ (.xls). Hãy mở tệp bằng Excel, chọn File > Save As > Excel Workbook (.xlsx) rồi tải lại.')
     wb = load_workbook(BytesIO(content), data_only=True, read_only=True)  # đọc theo luồng, không nạp cả tệp vào bộ nhớ
-    if not wb.worksheets:
-        raise AppError('E-FILE-FORMAT')
-    return wb.worksheets[0].iter_rows(values_only=True)
+    try:
+        if not wb.worksheets:
+            raise AppError('E-FILE-FORMAT')
+        yield from wb.worksheets[0].iter_rows(values_only=True)
+    finally:
+        wb.close()
 
 
 def read_list(content, type_):

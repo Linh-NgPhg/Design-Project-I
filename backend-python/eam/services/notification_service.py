@@ -1,10 +1,10 @@
-from ..errors import AppError
+from ..errors import CATALOG, AppError
 from ..logger import noop_log
 from ..util.dates import compute_deletion_date, utcnow
 from .row_validators import STATUS_VI
 
 PL01_SUBJECT = 'Thông báo thu hồi tài khoản email sinh viên (PL.01)'
-SEND_FAILED = 'E-SEND: Không gửi được thư PL.01 tới địa chỉ này. Kiểm tra dịch vụ gửi thư rồi bấm "Gửi lại thư lỗi".'
+SEND_FAILED = f'E-SEND: {CATALOG["E-SEND"][1]}'
 
 SENDABLE = ('ACTIVE', 'PRESERVED')  # chỉ các trạng thái này được chuyển sang PENDING_DELETION
 

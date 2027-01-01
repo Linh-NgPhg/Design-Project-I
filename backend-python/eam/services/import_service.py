@@ -33,6 +33,16 @@ def _valid_decision(f, no, day):
         return False
 
 
+def _check_decision(type_, f, no, day, max_bytes):
+    """Bảo lưu bắt buộc có Quyết định; đã đính kèm (Bảo lưu hoặc Thu hồi) thì phải hợp lệ và không vượt dung lượng."""
+    if type_ == 'PRESERVE' and not f:
+        raise AppError('E-DECISION')
+    if f and not _valid_decision(f, no, day):
+        raise AppError('E-DECISION', 'Quyết định đính kèm chưa hợp lệ: cần tệp .pdf, kèm số và ngày ký Quyết định. Hãy bổ sung rồi bấm "Kiểm tra tệp".')
+    if f and f.size > max_bytes:
+        raise AppError('E-FILE-SIZE', 'Tệp Quyết định vượt quá dung lượng cho phép. Hãy giảm dung lượng tệp .pdf rồi tải lại.')
+
+
 def _stored_row(r, type_):
     """Dòng lưu cho bản xem trước: cắt theo độ dài cột (dòng quá dài đã bị đánh dấu lỗi). Email trong tệp M.01 bị bỏ qua vì website tự sinh."""
     out = {k: r[k][:MAX_LEN[k]] for k in ('studentId', 'cccd', 'fullName', 'academicYear', 'phone')}
@@ -69,10 +79,7 @@ class ImportService:
             raise AppError('E-FILE-SIZE')
         if type_ not in BATCH_TYPES:
             raise AppError('E-TEMPLATE', 'Loại quy trình không hợp lệ (CREATE, PRESERVE hoặc REVOKE).')
-        if type_ == 'PRESERVE' and not decision:
-            raise AppError('E-DECISION')
-        if decision and not _valid_decision(decision, decision_no, decision_date):
-            raise AppError('E-DECISION')
+        _check_decision(type_, decision, decision_no, decision_date, self.config.max_upload_bytes)
 
         started = time.perf_counter()
         rows = read_list(file.content, type_)

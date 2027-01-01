@@ -18,7 +18,8 @@ class DeletionScheduler:
         # Job tạo thẳng ở trạng thái RUNNING để JobWorker không nhận trùng; existing_job là job dang dở được chạy tiếp.
         job_id = existing_job['jobId'] if existing_job else self.repos.insert_job({'jobType': 'DELETE_ACCOUNTS', 'total': len(due), 'status': 'RUNNING'})
         succeeded, failed = (existing_job or {}).get('succeeded') or 0, 0
-        self.repos.update_job(job_id, {'total': succeeded + len(due), 'succeeded': succeeded, 'failed': 0, 'startedAt': self.clock()})
+        total = succeeded + len(due)  # job chạy tiếp: tính cả phần đã xóa trước khi dừng
+        self.repos.update_job(job_id, {'total': total, 'succeeded': succeeded, 'failed': 0, 'startedAt': self.clock()})
         for acc in due:
             try:
                 self.gateway.delete_account(acc['emailAddress'])
@@ -40,4 +41,4 @@ class DeletionScheduler:
                 self.log('warn', {'event': 'delete_failed', 'emailId': acc['emailId'], 'reason': str(e)})
             self.repos.update_job(job_id, {'succeeded': succeeded, 'failed': failed})
         self.repos.update_job(job_id, {'status': 'DONE', 'finishedAt': self.clock()})
-        return {'jobId': job_id, 'total': len(due), 'succeeded': succeeded, 'failed': failed}
+        return {'jobId': job_id, 'total': total, 'succeeded': succeeded, 'failed': failed}

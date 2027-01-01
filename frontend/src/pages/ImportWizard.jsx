@@ -56,7 +56,7 @@ export default function ImportWizard({ type }) {
       setResult(out); setStep(3); if (!out.jobId) setFinished(true);
     } catch (x) { setErr(x); } finally { setBusy(false); }
   }
-  const restart = () => { setStep(1); setFile(null); setDecision(null); setPreview(null); setResult(null); setFinished(false); setErr(null); setOnlyErrors(false); setParams({}, { replace: true }); };
+  const restart = () => { setStep(1); setFile(null); setDecision(null); setNo(''); setDate(''); setPreview(null); setResult(null); setFinished(false); setErr(null); setOnlyErrors(false); setParams({}, { replace: true }); };
   const pages = preview ? Math.max(1, Math.ceil((onlyErrors ? preview.errorCount : preview.total) / preview.pageSize)) : 1;
 
   return (

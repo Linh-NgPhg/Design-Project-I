@@ -3,7 +3,7 @@ from .email_system_gateway import AddressTaken
 
 
 class MockEmailSystemAdapter:
-    """Bản giả lập trong bộ nhớ; có thể bơm lỗi để kiểm thử (QS-04, R-03)."""
+    """Bản giả lập trong bộ nhớ; có thể bơm lỗi để kiểm thử (QS-04, R-01)."""
 
     def __init__(self):
         self.accounts = {}

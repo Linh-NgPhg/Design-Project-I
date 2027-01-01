@@ -128,7 +128,7 @@ class MemoryRepos:
         status = f.get('status')
         limit = f.get('limit', 200)
         out = []
-        for a in (self._acc(x) for x in self.s['accounts']):
+        for a in (self._acc(x) for x in reversed(self.s['accounts'])):  # mới nhất lên đầu, như MySqlRepos
             if status and a['status'] != status:
                 continue
             if needle and not (needle in a['studentId'].lower() or needle in a['emailAddress'].lower() or needle in (a['fullName'] or '').lower()):

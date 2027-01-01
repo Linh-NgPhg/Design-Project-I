@@ -15,6 +15,7 @@ CATALOG = {
     'E-NOT-FOUND': (404, 'Không tìm thấy dữ liệu yêu cầu.'),
     'E-STATE': (409, 'Đối tượng không ở trạng thái phù hợp để thực hiện thao tác này.'),
     'E-ALREADY-SENT': (409, 'Đợt thu hồi này đã được gửi thông báo hoặc đang gửi. Để gửi lại thư lỗi, dùng nút "Gửi lại thư lỗi".'),
+    'E-SEND': (200, 'Không gửi được thư PL.01 tới địa chỉ này. Kiểm tra dịch vụ gửi thư rồi bấm "Gửi lại thư lỗi".'),  # kết quả từng dòng, không phải lỗi HTTP
     'E-SEND-PARTIAL': (200, 'Một số thư gửi lỗi, chưa được đặt lịch xóa. Mở chi tiết đợt thu hồi rồi bấm "Gửi lại thư lỗi".'),
     'E-EMAIL-SYSTEM': (503, 'Không kết nối được hệ thống email của Trường. Dòng này chưa được xử lý; sau ít phút hãy tải lại danh sách gồm các dòng lỗi, hoặc liên hệ quản trị hệ thống.'),
     'E-DELETE': (200, 'Một số tài khoản đến hạn chưa xóa được do lỗi hệ thống email. Hệ thống sẽ tự thử lại vào lần quét sau.'),

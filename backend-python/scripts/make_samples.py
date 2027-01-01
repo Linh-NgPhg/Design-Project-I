@@ -52,7 +52,7 @@ def main():
 
     _save(test / 'M01_co_loi.xlsx', 'M.01', M01_HEAD, [
         [1, '20250001', 'Phan Văn Khải', '001099000101', YEAR, '0900000101'],
-        [2, '20250002', 'Mai Thị Liên', '12345', YEAR, ''],                 # CCCD không đủ 12 số -> E-ROW
+        [2, '20250002', 'Mai Thị Liên', '123456', YEAR, ''],                 # CCCD không đủ 12 số -> E-ROW
         [3, '20250003', '', '001099000103', YEAR, ''],                      # thiếu họ tên -> E-ROW
         [4, '20250001', 'Phan Văn Khải', '001099000104', YEAR, ''],         # trùng mã SV với dòng đầu -> E-DUP
         [5, '20250005', 'Tạ Minh Quân', '001099000105', YEAR, 'abc'],       # SĐT sai -> E-ROW

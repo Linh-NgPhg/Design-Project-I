@@ -1,4 +1,4 @@
-"""Mã tương quan (correlation id): đi từ yêu cầu API vào job (cột job.correlation_id), worker, adapter và mọi dòng log."""
+"""Mã tương quan (correlation id): đi từ yêu cầu API vào job (cột job.correlation_id), worker và các dòng log."""
 import contextvars
 import secrets
 

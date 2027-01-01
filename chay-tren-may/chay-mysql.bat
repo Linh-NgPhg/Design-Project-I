@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 rem Chay day du voi MySQL that: migrate, tao can bo, worker (cua so rieng), API.
-rem Can: MySQL Server 8 dang chay, tep .env (sao chep tu .env.example, dien DB_PASSWORD la mat khau root MySQL).
+rem Can: MySQL Server 8 dang chay, tep .env (sao chep tu .env.example, dien DB_PASSWORD la mat khau root MySQL, khong chua dau cach).
 cd /d "%~dp0.."
 if not exist ".env" (
   echo Chua co tep .env. Hay chay: copy .env.example .env o thu muc goc cua project, roi sua DB_PASSWORD.
@@ -29,7 +29,7 @@ start "EAM webmail" ".venv\Scripts\python.exe" -m webmail_sim
 start "EAM worker" ".venv\Scripts\python.exe" -m eam.worker
 echo Website quan ly : http://localhost:8080  -  dang nhap: %ADMIN_EMAIL% / %ADMIN_PASSWORD%
 echo Webmail sinh vien (mo phong): http://localhost:8081
-echo Nhan Ctrl+C de dung API (dong cua so "EAM worker" de dung worker).
+echo Nhan Ctrl+C de dung API (dong cua so "EAM worker" va "EAM webmail" de dung hai phan con lai).
 ".venv\Scripts\python.exe" -m eam.server
 goto :eof
 :err

@@ -14,7 +14,7 @@ def _deny(repos, staff_id, code):
 
 
 def require_auth(repos, sessions):
-    """Chỉ cán bộ đã đăng nhập và còn quyền mới truy cập được API (NF-02, QS-05)."""
+    """Chỉ cán bộ đã đăng nhập và còn quyền mới truy cập được API (SR-F01, QS-05)."""
     def decorator(view):
         @wraps(view)
         def guarded(*args, **kwargs):

@@ -20,7 +20,7 @@ export default function App() {
   }, []);
   if (staff === undefined) return <p className="center">Đang tải…</p>;
   if (!staff) return <Routes><Route path="*" element={<Login onLogin={(s) => { setStaff(s); nav('/'); }} />} /></Routes>;
-  const logout = async () => { await api.post('/auth/logout'); setStaff(null); nav('/login'); };
+  const logout = async () => { try { await api.post('/auth/logout'); } catch { /* mất mạng: vẫn về trang đăng nhập */ } setStaff(null); nav('/login'); };
   const link = ({ isActive }) => (isActive ? 'active' : '');
   return (
     <div className="shell">

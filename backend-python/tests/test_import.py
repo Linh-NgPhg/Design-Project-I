@@ -11,7 +11,7 @@ def env():
     return setup()
 
 
-class TestKiemTraTepTaiLen:  # FR-01, FR-02
+class TestKiemTraTepTaiLen:  # FR-02
     def test_tc02_tep_m01_hop_le(self, env):
         p = env.services.imports.validate(env.staff, xlsx_file(M01, [student(i + 1) for i in range(10)]), 'CREATE')
         assert subset(p, {'status': 'VALIDATED', 'total': 10, 'valid': 10, 'errorCount': 0})

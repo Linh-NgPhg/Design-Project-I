@@ -13,7 +13,7 @@ from eam.integration.mock_email_system_adapter import MockEmailSystemAdapter
 from tests.helpers import API, M01, M02, create_accounts, emails_of, login_client, make_xlsx, setup, student, subset, upload
 
 
-class TestXacThucVaPhanQuyen:  # NF-02, QS-05
+class TestXacThucVaPhanQuyen:  # FR-01, SR-F01, QS-05
     def test_tc01_dang_nhap_sai_thong_bao_chung(self):
         env = setup()
         c = env.app.test_client()

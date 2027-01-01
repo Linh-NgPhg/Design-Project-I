@@ -54,7 +54,7 @@ def test_cot_sinh_tu_dong(ctx):
     assert repos.get_account(eid)['scheduledDeletionDate'] == '2026-12-31'
 
 
-def test_tc20_trigger_chan_update_delete(ctx):
+def test_tc13_trigger_chan_update_delete(ctx):
     pool, repos, env = ctx
     batch_id = repos.insert_batch({'processType': 'CREATE', 'status': 'COMPLETED', 'sourceFilePath': '/x', 'uploadedBy': env.staff_id, 'uploadedAt': utcnow()})
     rid = repos.insert_record({'batchId': batch_id, 'archivedAt': datetime(2026, 12, 1, tzinfo=UTC)})

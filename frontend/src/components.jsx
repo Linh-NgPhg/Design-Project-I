@@ -13,19 +13,20 @@ export function JobProgress({ jobId, onDone }) {
     async function tick() {
       try {
         const j = await api.get(`/jobs/${jobId}`);
-        if (stop) return; setJob(j);
+        if (stop) return; setJob(j); setErr(null);
         if (j.status === 'DONE' || j.status === 'FAILED') { onDone && onDone(j); return; }
-      } catch (e) { if (!stop) setErr(e); return; }
+      } catch (e) { if (stop) return; setErr(e); if (e.status) return; } // mất mạng tạm thời: báo lỗi rồi hỏi lại tiếp
       setTimeout(tick, 1000);
     }
     tick();
     return () => { stop = true; };
   }, [jobId]);
-  if (err) return <ErrorBox error={err} />;
+  if (err && !job) return <ErrorBox error={err} />;
   if (!job) return <p>Đang khởi động tác vụ…</p>;
   const done = job.succeeded + job.failed; const pct = job.total ? Math.round((done / job.total) * 100) : (job.status === 'DONE' ? 100 : 0);
   return (
     <div className="job">
+      <ErrorBox error={err} />
       <div className={`bar ${job.status === 'DONE' ? (job.failed ? 'partial' : 'done') : job.status === 'FAILED' ? 'failed' : ''}`}><div style={{ width: `${pct}%` }} /></div>
       <p>{job.status === 'QUEUED' ? 'Đang chờ xử lý…' : job.status === 'RUNNING' ? 'Đang xử lý…' : job.status === 'DONE' ? 'Hoàn tất.' : 'Tác vụ thất bại.'} Đã xử lý {done}/{job.total}: <b>{job.succeeded}</b> thành công, <b>{job.failed}</b> lỗi.</p>
       {job.warning && <div className="alert warn">{job.warning.message}</div>}

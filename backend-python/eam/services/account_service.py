@@ -63,8 +63,11 @@ class AccountService:
             if owner and owner['studentId'] != sid:  # CCCD vừa được một đợt khác đăng ký sau khi xem trước
                 return {'ok': False, 'studentId': sid, 'action': 'CREATED',
                         'note': _reason('E-DUP', f'Sinh viên {sid} ({row["fullName"][:60]}): CCCD {row["cccd"]} đã thuộc sinh viên {owner["studentId"]}.')}
-            if not self.repos.find_student(sid):
-                self.repos.insert_student({'studentId': sid, 'cccd': row['cccd'], 'fullName': row['fullName'], 'academicYear': row['academicYear'], 'phone': row['phone'] or None})
+            info = {'cccd': row['cccd'], 'fullName': row['fullName'], 'academicYear': row['academicYear'], 'phone': row['phone'] or None}
+            if self.repos.find_student(sid):
+                self.repos.update_student(sid, info)  # lần tạo trước bị lỗi hoặc tài khoản cũ đã xóa: lấy thông tin của danh sách mới nhất
+            else:
+                self.repos.insert_student({'studentId': sid, **info})
             address = generate_address(row['fullName'], row['academicYear'], taken)
             if not address or len(address) > MAX_LEN['email']:
                 return {'ok': False, 'studentId': sid, 'action': 'CREATED', 'note': _reason('E-ROW', 'Không sinh được địa chỉ email từ họ tên.')}

@@ -83,6 +83,11 @@ class MemoryRepos:
             raise ValueError('UNIQUE student')
         self.s['students'].append({'phone': None, **st})
 
+    def update_student(self, student_id, patch):
+        if any(x['studentId'] != student_id and x['cccd'] == patch.get('cccd') for x in self.s['students']):
+            raise ValueError('UNIQUE student')
+        self.find_student(student_id).update(patch)
+
     # ---- accounts
     def _acc(self, a):
         if not a:

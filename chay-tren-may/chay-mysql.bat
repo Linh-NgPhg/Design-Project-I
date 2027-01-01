@@ -10,9 +10,10 @@ if not exist ".env" (
 for /f "usebackq eol=# tokens=1,* delims==" %%a in (".env") do (
   for /f "tokens=1" %%v in ("%%b") do set "%%a=%%v"
 )
-set DB_HOST=localhost
+rem Dung 127.0.0.1: tren Windows, "localhost" thu IPv6 truoc nen moi lan goi cham khoang 2 giay.
+set DB_HOST=127.0.0.1
 set EMAIL_MODE=school
-set SCHOOL_API_URL=http://localhost:8081/admin-api
+set SCHOOL_API_URL=http://127.0.0.1:8081/admin-api
 if not defined SCHOOL_API_TOKEN set SCHOOL_API_TOKEN=dev-school-token
 if not defined ADMIN_EMAIL set ADMIN_EMAIL=canbo@daihocyhanoi.edu.vn
 if not defined ADMIN_PASSWORD set ADMIN_PASSWORD=Passw0rd!

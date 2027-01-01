@@ -3,7 +3,7 @@ import { api, TYPE_VI, ACTION_VI, RESULT_VI, fmt } from '../api.js';
 import { ErrorBox } from '../components.jsx';
 export default function WorkRecords() {
   const [type, setType] = useState(''); const [from, setFrom] = useState(''); const [to, setTo] = useState(''); const [list, setList] = useState([]); const [sel, setSel] = useState(null); const [err, setErr] = useState(null);
-  useEffect(() => { api.get(`/work-records?type=${type}&from=${from}&to=${to}`).then(setList).catch(setErr); }, [type, from, to]);
+  useEffect(() => { api.get(`/work-records?type=${type}&from=${from}&to=${to}`).then((d) => { setList(d); setErr(null); }).catch(setErr); }, [type, from, to]);
   const run = (p) => p.catch(setErr);
   return (
     <section>

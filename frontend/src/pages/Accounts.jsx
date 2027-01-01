@@ -5,7 +5,7 @@ import { ErrorBox } from '../components.jsx';
 export default function Accounts() {
   const [params] = useSearchParams(); // /accounts?status=... từ màn hình Tổng quan
   const [q, setQ] = useState(''); const [status, setStatus] = useState(params.get('status') || ''); const [list, setList] = useState([]); const [sel, setSel] = useState(null); const [err, setErr] = useState(null);
-  useEffect(() => { const t = setTimeout(() => api.get(`/accounts?q=${encodeURIComponent(q)}&status=${status}`).then(setList).catch(setErr), 250); return () => clearTimeout(t); }, [q, status]);
+  useEffect(() => { const t = setTimeout(() => api.get(`/accounts?q=${encodeURIComponent(q)}&status=${status}`).then((d) => { setList(d); setErr(null); }).catch(setErr), 250); return () => clearTimeout(t); }, [q, status]);
   return (
     <section>
       <h1>Tra cứu tài khoản</h1>

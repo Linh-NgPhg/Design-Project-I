@@ -2,6 +2,7 @@
 name: eam   # cố định tên dự án để dữ liệu (volume) không phụ thuộc tên thư mục
 services:
   db:
+    restart: unless-stopped
     image: mysql:8.0
     environment:
       MYSQL_DATABASE: email_mgmt
@@ -14,6 +15,7 @@ services:
       timeout: 5s
       retries: 20
   api:
+    restart: unless-stopped
     build: { context: .., dockerfile: docker/Dockerfile }
     ports: ["8080:8080"]
     env_file: [../.env]
@@ -22,6 +24,7 @@ services:
     depends_on: { db: { condition: service_healthy }, webmail: { condition: service_started } }
     command: ["sh", "-c", "until python -m scripts.migrate; do sleep 3; done; (ADMIN_EMAIL=$${ADMIN_EMAIL:-canbo@daihocyhanoi.edu.vn} ADMIN_PASSWORD=$${ADMIN_PASSWORD:-Passw0rd!} python -m scripts.seed_admin || true); python -m eam.server"]
   worker:
+    restart: unless-stopped
     build: { context: .., dockerfile: docker/Dockerfile }
     env_file: [../.env]
     environment: { DB_HOST: db, DB_USER: root, DB_NAME: email_mgmt, FILE_STORAGE_PATH: /data/storage, EMAIL_MODE: school, SCHOOL_API_URL: 'http://webmail:8081/admin-api', SCHOOL_API_TOKEN: '${SCHOOL_API_TOKEN:-dev-school-token}' }
@@ -29,6 +32,7 @@ services:
     depends_on: { db: { condition: service_healthy }, api: { condition: service_started } }
     command: ["sh", "-c", "until python -m scripts.migrate; do sleep 3; done; python -m eam.worker"]
   webmail:   # webmail sinh viên MÔ PHỎNG, đóng vai hệ thống email của Trường (Microsoft 365) qua Admin API
+    restart: unless-stopped
     build: { context: .., dockerfile: docker/Dockerfile }
     ports: ["8081:8081"]
     environment: { WEBMAIL_DB: /data/webmail/webmail.sqlite3, SCHOOL_API_TOKEN: '${SCHOOL_API_TOKEN:-dev-school-token}' }

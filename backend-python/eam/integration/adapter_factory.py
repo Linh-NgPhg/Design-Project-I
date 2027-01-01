@@ -1,4 +1,4 @@
-"""Chọn bản cài đặt theo EMAIL_MODE (mock | school); mã nghiệp vụ không đổi khi chuyển (QS-01)."""
+"""Chọn bản cài đặt theo EMAIL_MODE (mock | school); mã nghiệp vụ không đổi khi chuyển (QS-07)."""
 from .email_system_adapter import EmailSystemAdapter
 from .email_system_gateway import assert_gateway
 from .mail_senders import MockMailSender, SchoolApiMailSender, SmtpMailSender

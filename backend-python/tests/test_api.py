@@ -13,7 +13,7 @@ from tests.helpers import API, M01, M02, create_accounts, emails_of, login_clien
 
 
 class TestXacThucVaPhanQuyen:  # NF-02, QS-05
-    def test_tc27_dang_nhap_sai_thong_bao_chung(self):
+    def test_tc01_dang_nhap_sai_thong_bao_chung(self):
         env = setup()
         c = env.app.test_client()
         bad = c.post(f'{API}/auth/login', json={'email': 'canbo@daihocyhanoi.edu.vn', 'password': 'sai'})
@@ -25,7 +25,7 @@ class TestXacThucVaPhanQuyen:  # NF-02, QS-05
         login_client(env.app)
         assert [a['action'] for a in env.repos.s['audit']] == ['LOGIN_FAILED', 'LOGIN_FAILED', 'LOGIN_SUCCESS']
 
-    def test_tc24_chua_dang_nhap_401(self):
+    def test_tc17_chua_dang_nhap_401(self):
         env = setup()
         c = env.app.test_client()
         for method, url in [('get', '/accounts'), ('get', '/work-records'), ('get', '/revocations'), ('post', '/imports'), ('get', '/jobs/1'), ('get', '/auth/me')]:
@@ -45,7 +45,7 @@ class TestXacThucVaPhanQuyen:  # NF-02, QS-05
         r = agent.get(f'{API}/accounts')
         assert r.status_code == 403 and r.json['error']['code'] == 'E-FORBIDDEN'
 
-    def test_tc25_mat_khau_duoc_bam(self):
+    def test_tc17_mat_khau_duoc_bam(self):
         env = setup()
         h = env.repos.s['staff'][0]['passwordHash']
         assert 'Passw0rd!' not in h
@@ -151,7 +151,7 @@ def fake_school():
     return EmailSystemAdapter('https://mail.example/api', 't', fetch_impl)
 
 
-class TestHopDongGateway:  # TC-26
+class TestHopDongGateway:  # QS-07
     # Cùng một bộ kiểm thử hợp đồng chạy cho cả bản giả lập và adapter thật (dùng fetch giả).
     @pytest.mark.parametrize('make', [MockEmailSystemAdapter, fake_school], ids=['MockEmailSystemAdapter', 'EmailSystemAdapter'])
     def test_tao_kiem_tra_bao_luu_xoa_lu_dang(self, make):
@@ -177,7 +177,7 @@ class TestHopDongGateway:  # TC-26
             err5.delete_account('a@b')
         assert ei.value.code == 'E-EMAIL-SYSTEM'
 
-    def test_doi_email_mode_khong_doi_service(self):  # QS-01
+    def test_doi_email_mode_khong_doi_service(self):  # QS-07
         assert isinstance(create_gateway(load({'EMAIL_MODE': 'mock'})), MockEmailSystemAdapter)
         assert isinstance(create_gateway(load({'EMAIL_MODE': 'school', 'SCHOOL_API_URL': 'https://x', 'SCHOOL_API_TOKEN': 't'})), EmailSystemAdapter)
         with pytest.raises(ValueError, match='SCHOOL_API_URL'):

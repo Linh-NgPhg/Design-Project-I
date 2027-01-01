@@ -143,3 +143,17 @@ def test_tao_lai_tai_khoan_chua_dang_nhap_nhan_mat_khau_moi(bare_app):
 
     assert put('Cu2345678a') == 201 and put('Moi345678a') == 200
     assert not first_page('Cu2345678a') and 'doi-mat-khau' in first_page('Moi345678a')
+
+
+def test_bao_luu_roi_thu_hoi_van_doc_duoc_pl01(world):
+    env, webmail = world
+    (email, pw), = creds(env, create_accounts(env, 1)).items()
+    from tests.helpers import M02, pdf, xlsx_file
+    p = env.services.imports.validate(env.staff, xlsx_file(M02, [[1, '', '', email]]), 'PRESERVE', pdf(), '01/QD', '2026-12-01')
+    env.services.imports.confirm(p['batchId'], env.staff)
+    env.services.worker.drain()
+    assert 'bảo lưu' in login(webmail, email, pw)[1].get_data(as_text=True)
+    env.services.revocations.request_notices(start_revocation(env, [email]), env.staff)
+    env.services.worker.drain()
+    c, r = login(webmail, email, pw)
+    assert r.status_code == 302 and 'Chờ xóa' in c.get('/tai-khoan').get_data(as_text=True)

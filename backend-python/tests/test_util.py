@@ -4,7 +4,7 @@ from eam.util.dates import UTC, compute_deletion_date, compute_retention_until, 
 from eam.util.vn import base_local_part, generate_address
 
 
-class TestSinhDiaChiEmail:  # TC-11
+class TestSinhDiaChiEmail:  # TC-06
     def test_theo_quy_uoc_ten_chu_cai_dau_ho_dem_nam(self):
         assert base_local_part('Nguyễn Văn A', '2024-2030') == 'a.nv24'
         assert base_local_part('Trần Thị B', '2024-2030') == 'b.tt24'
@@ -22,7 +22,7 @@ class TestSinhDiaChiEmail:  # TC-11
         assert generate_address('', '2024', lambda x: False) is None
 
 
-class TestQuyTacNgay:  # TC-17, DR-04
+class TestQuyTacNgay:  # TC-11, DR-04
     sent = datetime(2026, 12, 1, 9, 0, tzinfo=UTC)
 
     def test_ngay_xoa_bang_ngay_gui_cong_30(self):

@@ -12,16 +12,17 @@ export default function Dashboard() {
   const [data, setData] = useState(null); const [err, setErr] = useState(null);
   useEffect(() => {
     let stop = false;
-    const load = () => api.get('/dashboard').then((d) => { if (!stop) setData(d); }).catch((e) => { if (!stop) setErr(e); });
+    const load = () => api.get('/dashboard').then((d) => { if (!stop) { setData(d); setErr(null); } }).catch((e) => { if (!stop) setErr(e); });
     load();
     const t = setInterval(load, 5000); // làm mới để thấy tiến độ tác vụ nền
     return () => { stop = true; clearInterval(t); };
   }, []);
-  if (err) return <ErrorBox error={err} />;
+  if (err && !data) return <ErrorBox error={err} />;
   if (!data) return <p>Đang tải…</p>;
   return (
     <section>
       <h1>Tổng quan</h1>
+      <ErrorBox error={err} />
       {data.deleteWarning && (
         <div className="alert warn" role="alert">
           <strong>{data.deleteWarning.code}: </strong>{data.deleteWarning.message}

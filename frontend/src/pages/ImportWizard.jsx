@@ -57,7 +57,7 @@ export default function ImportWizard({ type }) {
       <ErrorBox error={err} />
       {step === 1 && (
         <form className="card" onSubmit={upload} noValidate>
-          <p>{GUIDE[type]} <button type="button" className="link" onClick={() => api.download(`/templates/${type}`, type === 'CREATE' ? 'M.01.xlsx' : 'M.02.xlsx')}>Tải mẫu</button></p>
+          <p>{GUIDE[type]} <button type="button" className="link" onClick={() => api.download(`/templates/${type}`, type === 'CREATE' ? 'M.01.xlsx' : 'M.02.xlsx').catch(setErr)}>Tải mẫu</button></p>
           <div className="field">Tệp danh sách (.xlsx)<FileInput accept=".xlsx" file={file} onChange={setFile} /></div>
           {type !== 'CREATE' && (<>
             <div className="field">Quyết định (.pdf){type === 'PRESERVE' ? ' – bắt buộc' : ' – tùy chọn'}<FileInput accept=".pdf" file={decision} onChange={setDecision} /></div>

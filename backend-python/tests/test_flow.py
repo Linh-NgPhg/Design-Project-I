@@ -22,7 +22,7 @@ class TestTaoTaiKhoanHangLoat:  # FR-03
         assert len(env.repos.list_details(rec['recordId'])) == 5
         assert subset(env.services.jobs.get(1), {'status': 'DONE', 'total': 5, 'succeeded': 5, 'failed': 0})
 
-    def test_tc10_mot_dong_loi_khong_lam_hong_ca_danh_sach(self):  # QS-04
+    def test_tc07_mot_dong_loi_khong_lam_hong_ca_danh_sach(self):  # QS-04
         env = setup()
         rows = [[i, f'2024000{i}', f'Nguyễn Văn Sv{"ABC"[i - 1]}', f'00109900000{i}', '2024-2030', ''] for i in (1, 2, 3)]
         env.gateway.fail_for.add('svb.nv24@daihocyhanoi.edu.vn')  # địa chỉ của sinh viên thứ 2
@@ -43,7 +43,7 @@ class TestTaoTaiKhoanHangLoat:  # FR-03
 
 
 class TestBaoLuu:  # FR-04
-    def test_tc13_active_sang_preserved_dong_sai_trang_thai_failed(self):
+    def test_tc08_active_sang_preserved_dong_sai_trang_thai_failed(self):
         env = setup()
         create_accounts(env, 2)
         a, b = emails_of(env)
@@ -84,7 +84,7 @@ class TestThuHoi:  # FR-05, FR-06, SR-F04
         assert env.repos.get_batch(batch_id)['status'] == 'NOTICE_PENDING'
         assert env.mailer.sent == []
 
-    def test_tc15_tc17_gui_pl01_thanh_cong(self, prepared):
+    def test_tc09_gui_pl01_thanh_cong(self, prepared):
         env, emails, batch_id = prepared
         job_id = env.services.revocations.request_notices(batch_id, env.staff)['jobId']
         assert env.mailer.sent == []  # trả jobId ngay, chưa gửi
@@ -105,7 +105,7 @@ class TestThuHoi:  # FR-05, FR-06, SR-F04
         raises_code('E-ALREADY-SENT', env.services.revocations.request_notices, batch_id, env.staff)
         raises_code('E-NOT-FOUND', env.services.revocations.request_notices, 12345, env.staff)
 
-    def test_tc16_thu_loi_va_gui_lai(self, prepared):
+    def test_tc10_thu_loi_va_gui_lai(self, prepared):
         env, emails, batch_id = prepared
         env.mailer.fail_for.add(emails[1])
         job_id = env.services.revocations.request_notices(batch_id, env.staff)['jobId']
@@ -128,7 +128,7 @@ class TestThuHoi:  # FR-05, FR-06, SR-F04
         n = next(x for x in env.repos.list_notifications(batch_id, status='SENT') if x['emailId'] == bad['emailId'])
         assert n['attempts'] == 2
 
-    def test_tc18_tc19_bo_lap_lich_xoa(self, prepared):
+    def test_tc12_bo_lap_lich_xoa(self, prepared):
         env, emails, batch_id = prepared
         env.services.revocations.request_notices(batch_id, env.staff)
         env.services.worker.drain()
@@ -148,7 +148,7 @@ class TestThuHoi:  # FR-05, FR-06, SR-F04
 
 
 class TestHoSoCongViec:  # FR-07, FR-08, DR-03, DR-04
-    def test_tc20_ho_so_chi_doc(self):
+    def test_tc13_ho_so_chi_doc(self):
         env = setup()
         create_accounts(env, 1)
         with pytest.raises(Exception, match='chi doc'):
@@ -156,7 +156,7 @@ class TestHoSoCongViec:  # FR-07, FR-08, DR-03, DR-04
         with pytest.raises(Exception, match='chi doc'):
             env.repos.delete_record(1)
 
-    def test_tc21_moi_dot_dung_mot_ho_so(self):
+    def test_tc13_moi_dot_dung_mot_ho_so(self):
         env = setup()
         b = create_accounts(env, 2)
         assert len(env.repos.s['records']) == 1
@@ -165,7 +165,7 @@ class TestHoSoCongViec:  # FR-07, FR-08, DR-03, DR-04
         with pytest.raises(ValueError, match='UNIQUE'):
             env.repos.insert_record({'batchId': b, 'archivedAt': datetime.now(UTC)})
 
-    def test_tc22_xuat_excel_het_han_va_khong_doi(self):
+    def test_tc14_xuat_excel_het_han_va_khong_doi(self):
         env = setup()
         b = create_accounts(env, 2)
         rid = env.repos.find_record_by_batch(b)['recordId']
@@ -199,5 +199,5 @@ class TestHoSoCongViec:  # FR-07, FR-08, DR-03, DR-04
         raises_code('E-NOT-FOUND', env.services.accounts.detail, 999)
 
 
-def test_student_helper_khop_ban_js():
+def test_du_lieu_mau_cua_bo_kiem_thu():
     assert student(1) == [1, '20240001', 'Nguyễn Văn SvB', '001099000001', '2024-2030', '0900000000']

@@ -138,6 +138,9 @@ class MySqlRepos:
         self._execute('INSERT INTO student (student_id, cccd, full_name, academic_year, phone) VALUES (%s,%s,%s,%s,%s)',
                       [s['studentId'], s['cccd'], s['fullName'], s['academicYear'], s.get('phone') or None])
 
+    def update_student(self, student_id, patch):
+        self._update('student', 'student_id', student_id, patch, {'cccd': 'cccd', 'fullName': 'full_name', 'academicYear': 'academic_year', 'phone': 'phone'})
+
     # ---- accounts
     def find_account_by_address(self, addr):
         return self.one(f'{ACC} WHERE a.email_address = %s', [addr])

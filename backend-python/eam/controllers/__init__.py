@@ -1,5 +1,6 @@
 """Controller chỉ nhận yêu cầu, gọi Service và trả phản hồi; không chứa quy tắc nghiệp vụ."""
 import re
+from datetime import date
 
 from flask import Response, g, jsonify, request
 
@@ -18,7 +19,17 @@ def to_id(v):
 
 
 def _filter_of(q):
+    for k in ('from', 'to'):
+        if q.get(k) and not _is_date(q[k]):
+            raise AppError('E-ROW', 'Ngày lọc không hợp lệ. Chọn lại ngày rồi thử lại.')
     return {k: q.get(k) or None for k in ('status', 'from', 'to', 'type')}
+
+
+def _is_date(v):
+    try:
+        return bool(re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', v) and date.fromisoformat(v))
+    except ValueError:
+        return False
 
 
 def _int_or(v, default):

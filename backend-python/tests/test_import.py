@@ -12,16 +12,16 @@ def env():
 
 
 class TestKiemTraTepTaiLen:  # FR-01, FR-02
-    def test_tc01_tep_m01_hop_le(self, env):
+    def test_tc02_tep_m01_hop_le(self, env):
         p = env.services.imports.validate(env.staff, xlsx_file(M01, [student(i + 1) for i in range(10)]), 'CREATE')
         assert subset(p, {'status': 'VALIDATED', 'total': 10, 'valid': 10, 'errorCount': 0})
         assert len(p['rows']) == 10
 
-    def test_tc02_tep_sai_dinh_dang_khong_tao_dot(self, env):
+    def test_tc03_tep_sai_dinh_dang_khong_tao_dot(self, env):
         raises_code('E-FILE-FORMAT', env.services.imports.validate, env.staff, UploadedFile('ds.pdf', b'x'), 'CREATE')
         assert env.repos.list_batches() == []
 
-    def test_tc02b_khong_co_tep_hoac_xlsx_hong(self, env):
+    def test_tc03_khong_co_tep_hoac_xlsx_hong(self, env):
         raises_code('E-FILE-FORMAT', env.services.imports.validate, env.staff, None, 'CREATE')
         raises_code('E-FILE-FORMAT', env.services.imports.validate, env.staff, UploadedFile('a.xlsx', 'không phải excel'.encode()), 'CREATE')
 
@@ -46,14 +46,14 @@ class TestKiemTraTepTaiLen:  # FR-01, FR-02
         assert p['errorCount'] == 1
         assert p['rows'][1]['errorDetails'][0]['code'] == 'E-DUP'
 
-    def test_tc06_sinh_vien_da_co_tai_khoan(self, env):
+    def test_tc05_sinh_vien_da_co_tai_khoan(self, env):
         create_accounts(env, 1)
         p = env.services.imports.validate(env.staff, xlsx_file(M01, [student(1), student(2)]), 'CREATE')
         assert p['errorCount'] == 1
         assert p['rows'][0]['errorDetails'][0]['code'] == 'E-EXISTS'
         assert p['rows'][1]['errors'] == []
 
-    def test_tc07_cccd_sai_do_dai(self, env):
+    def test_tc05_cccd_sai_do_dai(self, env):
         rows = [student(1, cccd='12345678901'), student(2, cccd='123456789012'), student(3, cccd='1234567890123')]
         p = env.services.imports.validate(env.staff, xlsx_file(M01, rows), 'CREATE')
         assert [len(r['errors']) for r in p['rows']] == [1, 0, 1]
@@ -62,7 +62,7 @@ class TestKiemTraTepTaiLen:  # FR-01, FR-02
         p = env.services.imports.validate(env.staff, xlsx_file(M01, [[1, '', 'Trần Thị B', '001099000099', '2024-2030', '']]), 'CREATE')
         assert 'Dòng 2' in p['rows'][0]['errors'][0] and 'Mã sinh viên' in p['rows'][0]['errors'][0]
 
-    def test_tc12_bao_luu_khong_kem_quyet_dinh(self, env):
+    def test_tc08_bao_luu_khong_kem_quyet_dinh(self, env):
         create_accounts(env, 1)
         [a] = emails_of(env)
         raises_code('E-DECISION', env.services.imports.validate, env.staff, xlsx_file(M02, [[1, '', '', a]]), 'PRESERVE')
@@ -76,7 +76,7 @@ class TestKiemTraTepTaiLen:  # FR-01, FR-02
         p = env.services.imports.validate(env.staff, xlsx_file(M02, rows), 'REVOKE')
         assert [(r['errorDetails'][0]['code'] if r['errorDetails'] else None) for r in p['rows']] == ['E-ROW', 'E-NOT-FOUND', None, 'E-DUP']
 
-    def test_tc23_hieu_nang_5000_dong(self, env):
+    def test_tc15_hieu_nang_5000_dong(self, env):
         rows = [[i + 1, f'2024{i + 1:05d}', 'Nguyễn Văn A', str(100000000000 + i), '2024-2030', ''] for i in range(5000)]
         f = xlsx_file(M01, rows)
         env.cfg.max_upload_bytes = f.size + 1
@@ -100,7 +100,7 @@ class TestKiemTraTepTaiLen:  # FR-01, FR-02
 
 
 class TestXacNhanDanhSach:  # FR-03
-    def test_tc09_xac_nhan_hop_le_tao_dung_mot_job(self):
+    def test_tc06_xac_nhan_hop_le_tao_dung_mot_job(self):
         env = setup()
         p = env.services.imports.validate(env.staff, xlsx_file(M01, [student(1), student(2)]), 'CREATE')
         out = env.services.imports.confirm(p['batchId'], env.staff)

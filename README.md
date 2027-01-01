@@ -32,7 +32,8 @@ Chế độ này lưu dữ liệu trong bộ nhớ (mất khi tắt); hệ thố
 2. `copy .env.example .env`, sửa `DB_PASSWORD` thành mật khẩu root.
 3. Nhấp đúp `chay-tren-may/chay-mysql.bat`: tự migrate, tạo cán bộ, chạy worker (cửa sổ riêng) và API.
 
-Làm thủ công: `python -m scripts.migrate`, `python -m scripts.seed_admin`, `python -m eam.worker`, `python -m eam.server`.
+Làm thủ công: `python -m scripts.migrate`, `python -m scripts.seed_admin`, `python -m webmail_sim`, `python -m eam.worker`, `python -m eam.server`.
+Khi chạy thủ công, Python không tự đọc `.env`: cần đặt các biến trong `.env` thành biến môi trường trước (tệp `.bat` tự làm việc này). Đặt cả `EMAIL_MODE=school`; để `mock` thì thư chỉ được giả lập, không tới hộp thư sinh viên.
 Hoàn tác migration gần nhất (rollback): `python -m scripts.migrate --down`.
 Sao lưu CSDL trước khi phát hành (cần `mysqldump` trong PATH): `python -m scripts.backup`.
 
@@ -43,7 +44,7 @@ Cách nhanh (Windows): mở Docker Desktop, đợi báo **Engine running**, rồ
 Làm thủ công:
 
 ```bash
-cp .env.example .env            # nên đổi SESSION_SECRET, DB_PASSWORD
+cp .env.example .env            # nên đổi DB_PASSWORD
 docker compose -f docker/docker-compose.yml --env-file .env up -d --build   # tự chạy migration + tạo cán bộ mặc định khi khởi động
 # đổi tài khoản mặc định: thêm ADMIN_EMAIL=..., ADMIN_PASSWORD=... vào .env trước khi chạy lần đầu
 # mở http://localhost:8080
@@ -73,7 +74,7 @@ nên `webmail_sim` **đóng vai hệ thống email của Trường** để chạ
 - **Admin API** (`/admin-api`, Bearer `SCHOOL_API_TOKEN`): `PUT|GET|DELETE /accounts/{email}`, `POST /accounts/{email}/preserve`, `POST /messages`.
   Website quản lý gọi bằng chính `EmailSystemAdapter` và `SchoolApiMailSender` (chế độ `EMAIL_MODE=school`), không cần sửa logic nghiệp vụ.
 - **Giao diện sinh viên** (http://localhost:8081): đăng nhập bằng email được cấp và mật khẩu ban đầu (mã sinh viên), bắt đổi mật khẩu lần đầu, hộp thư (thư chào mừng, thư PL.01), trang tài khoản.
-- **Trạng thái tác động lên đăng nhập:** Đang hoạt động / Chờ xóa → vào được (chờ xóa có cảnh báo PL.01); Bảo lưu → bị chặn; Đã xóa → "không tồn tại".
+- **Trạng thái tác động lên đăng nhập:** Đang hoạt động / Chờ xóa → vào được (chờ xóa có cảnh báo PL.01); Bảo lưu → bị chặn (đã nhận PL.01 thì được vào lại để sao lưu); Đã xóa → "không tồn tại".
 - Dữ liệu lưu riêng trong SQLite (`WEBMAIL_DB`), tách khỏi CSDL của website quản lý như hai hệ thống độc lập.
 - Mật khẩu ban đầu là mã sinh viên (bắt đổi ở lần đăng nhập đầu; ai biết email và mã sinh viên đều đăng nhập được trước khi sinh viên đổi), website không lưu mật khẩu này; cán bộ vẫn tải được danh sách tài khoản của đợt để giao sinh viên;
   mật khẩu hết hiệu lực sau lần đổi đầu tiên.

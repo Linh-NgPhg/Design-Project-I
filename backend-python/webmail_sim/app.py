@@ -118,10 +118,17 @@ def create_app(store: MailStore, api_token: str, secret_key: str | None = None):
         return jsonify({'messageId': mid}), 202
 
     # ------------------------------------------------------------------ Giao diện sinh viên
+    def has_notice(u):
+        return any('PL.01' in m['subject'] for m in store.list_messages(u['email']))
+
+    def blocked(u):
+        """Tài khoản bảo lưu bị chặn; đã nhận PL.01 thì được vào lại để đọc thông báo và sao lưu trước khi bị xóa."""
+        return u['state'] == 'PRESERVED' and not has_notice(u)
+
     def current_user():
         email = session.get('email')
         u = store.get_user(email) if email else None
-        if not u or u['state'] != 'ACTIVE':  # tài khoản bị bảo lưu / xóa trong lúc đang đăng nhập
+        if not u or blocked(u):  # tài khoản bị bảo lưu / xóa trong lúc đang đăng nhập
             session.clear()
             return None
         return u
@@ -144,7 +151,7 @@ def create_app(store: MailStore, api_token: str, secret_key: str | None = None):
                 error = 'Tài khoản không tồn tại hoặc đã bị thu hồi. Liên hệ Phòng CNTT&TT nếu bạn cho rằng đây là nhầm lẫn.'
             elif not _check(pw, u['password_hash']):
                 error = 'Email hoặc mật khẩu không đúng.'
-            elif u['state'] == 'PRESERVED':
+            elif blocked(u):
                 error = 'Tài khoản đang được bảo lưu theo Quyết định của Nhà trường nên tạm thời không đăng nhập được.'
             else:
                 session.clear()
@@ -206,8 +213,8 @@ def create_app(store: MailStore, api_token: str, secret_key: str | None = None):
         u = current_user()
         if not u:
             return redirect(url_for('login'))
-        revoked = any('PL.01' in m['subject'] for m in store.list_messages(u['email']))
-        return render_template('account.html', user=u, state=STATE_VI.get(u['state'], u['state']), revoked=revoked)
+        revoked = has_notice(u)
+        return render_template('account.html', user=u, state='Chờ xóa' if revoked else STATE_VI.get(u['state'], u['state']), revoked=revoked)
 
     return app
 

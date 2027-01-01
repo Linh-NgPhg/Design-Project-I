@@ -114,6 +114,10 @@ def read_list(content, type_):
 
 
 def _save(wb):
+    for row in wb.active.iter_rows():
+        for cell in row:
+            if cell.data_type == 'f':  # dữ liệu bắt đầu bằng "=" là văn bản, không phải công thức
+                cell.data_type = 's'
     out = BytesIO()
     wb.save(out)
     return out.getvalue()

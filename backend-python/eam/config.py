@@ -36,7 +36,6 @@ class SchoolConfig:
 class Config:
     port: int
     email_mode: str  # mock | school
-    session_secret: str
     max_upload_bytes: int
     file_storage_path: str
     preview_page_size: int
@@ -57,7 +56,6 @@ def load(env=None) -> Config:
     return Config(
         port=int(get('PORT', 8080)),
         email_mode=get('EMAIL_MODE', 'mock'),
-        session_secret=get('SESSION_SECRET', 'dev-only-secret-change-me'),
         max_upload_bytes=int(get('MAX_UPLOAD_BYTES', 5 * 1024 * 1024)),
         file_storage_path=get('FILE_STORAGE_PATH', os.path.join(os.getcwd(), 'storage')),
         preview_page_size=50,

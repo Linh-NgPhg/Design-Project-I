@@ -3,7 +3,7 @@ CREATE USER 'email_app'@'%' IDENTIFIED BY '<dat-bang-bien-moi-truong>';
 GRANT SELECT, INSERT, UPDATE ON email_mgmt.admin_staff TO 'email_app'@'%';
 GRANT SELECT, INSERT, UPDATE ON email_mgmt.student TO 'email_app'@'%';
 GRANT SELECT, INSERT, UPDATE ON email_mgmt.email_account TO 'email_app'@'%';
-GRANT SELECT, INSERT, UPDATE ON email_mgmt.decision TO 'email_app'@'%';
+GRANT SELECT, INSERT ON email_mgmt.decision TO 'email_app'@'%';
 GRANT SELECT, INSERT, UPDATE ON email_mgmt.import_batch TO 'email_app'@'%';
 GRANT SELECT, INSERT, UPDATE ON email_mgmt.import_row TO 'email_app'@'%';
 GRANT SELECT, INSERT ON email_mgmt.import_error TO 'email_app'@'%';

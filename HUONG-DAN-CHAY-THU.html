@@ -98,7 +98,7 @@
 </section>
 
 <section data-part="1">
-  <h2>1. Đăng nhập và phân quyền <small></small></h2>
+  <h2>1. Đăng nhập <small></small></h2>
   <div class="step" data-id="1.1"><input type="checkbox"><div class="title">1.1. Đăng nhập sai mật khẩu</div>
     <div class="row"><span class="lbl">Làm</span>Nhập email đúng nhưng mật khẩu <code>abc12345</code>.</div>
     <div class="row"><span class="lbl ok">Kết quả đúng</span>Hệ thống báo lỗi đăng nhập và vẫn ở trang đăng nhập.</div></div>
@@ -122,7 +122,7 @@
       <ul><li>Dòng 3: CCCD phải đủ 12 chữ số.</li><li>Dòng 4: Họ và tên đang để trống.</li><li>Dòng 2 và 5: trùng mã sinh viên <code>20250001</code>.</li><li>Dòng 6: Số điện thoại sai định dạng.</li><li>Có dòng nhắc "Còn dòng lỗi…", nút xác nhận bị mờ, <b>không bấm được</b>.</li></ul></div></div>
   <div class="step" data-id="2.2"><input type="checkbox"><div class="title">2.2. Tải file sai mẫu</div>
     <div class="row"><span class="lbl">Làm</span>Bấm <b>Tải lại tệp khác</b>, chọn <code>M01_sai_cot.xlsx</code>, bấm <b>Kiểm tra tệp</b>.</div>
-    <div class="row"><span class="lbl ok">Kết quả đúng</span>Báo tệp không đúng mẫu (lỗi E-COLUMN), nêu các cột còn thiếu.</div></div>
+    <div class="row"><span class="lbl ok">Kết quả đúng</span>Báo tệp thiếu cột bắt buộc (lỗi E-COLUMN), nêu tên cột còn thiếu đầu tiên.</div></div>
   <div class="step" data-id="2.3"><input type="checkbox"><div class="title">2.3. Tải file hợp lệ và xem trước</div>
     <div class="row"><span class="lbl">Làm</span>Chọn <code>samples/M01_mau.xlsx</code>, bấm <b>Kiểm tra tệp</b>.</div>
     <div class="row"><span class="lbl ok">Kết quả đúng</span><b>10/10 dòng hợp lệ</b>, mỗi dòng có dấu ✓ Hợp lệ. (Bảng xem trước không hiện cột Số điện thoại; trường này không bắt buộc nhưng vẫn được lưu.)</div></div>

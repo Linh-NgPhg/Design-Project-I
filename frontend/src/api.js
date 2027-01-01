@@ -3,7 +3,9 @@ export class ApiError extends Error {
   constructor(status, code, message, extra) { super(message); this.status = status; this.code = code; this.extra = extra; }
 }
 async function request(method, url, body, isForm) {
-  const res = await fetch('/api/v1' + url, { method, credentials: 'include', headers: body && !isForm ? { 'Content-Type': 'application/json' } : undefined, body: body ? (isForm ? body : JSON.stringify(body)) : undefined });
+  let res;
+  try { res = await fetch('/api/v1' + url, { method, credentials: 'include', headers: body && !isForm ? { 'Content-Type': 'application/json' } : undefined, body: body ? (isForm ? body : JSON.stringify(body)) : undefined }); }
+  catch { throw new ApiError(0, null, 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'); }
   if (res.status === 204) return null;
   const type = res.headers.get('content-type') || '';
   if (!res.ok) {

@@ -94,6 +94,8 @@ def account_validator(allowed, action_vi):
             acc = repos.find_account_by_address(email)
             if not acc:
                 errors.append(_err(n, 'Email', 'E-NOT-FOUND', f'Không tìm thấy tài khoản {email} (dòng {n}). Đối chiếu cột Email trong tệp M.02 với đơn vị gửi danh sách.'))
+            elif r['studentId'] and r['studentId'].upper() != acc['studentId'].upper():  # chặn bảo lưu, thu hồi nhầm người
+                errors.append(_err(n, 'Mã sinh viên', 'E-ROW', f'Dòng {n}: email {email} thuộc sinh viên {acc["studentId"]}, không phải {r["studentId"][:20]}. Kiểm tra lại mã sinh viên hoặc email rồi tải lại tệp.'))
             elif acc['status'] not in allowed:
                 errors.append(_err(n, 'Email', 'E-STATE', f'Tài khoản {email} đang ở trạng thái {STATUS_VI[acc["status"]]} nên không thể {action_vi}. Kiểm tra lại Quyết định với P.CTSV&KTX.'))
         return errors

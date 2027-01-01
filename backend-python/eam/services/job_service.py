@@ -24,7 +24,7 @@ class JobService:
                 errors = [{'row': r['rowNo'], 'message': r['failReason']} for r in self.repos.all_rows(job['batchId']) if r['result'] == 'FAILED']
         partial = job['jobType'] == 'SEND_NOTICES' and job['status'] == 'DONE' and retryable > 0
         warning = {'code': 'E-SEND-PARTIAL',
-                   'message': f'Đã gửi {job["succeeded"]}/{job["total"]} thông báo; {retryable} thư lỗi chưa được đặt lịch xóa. Bấm "Xem thư lỗi và gửi lại".'} if partial else None
+                   'message': f'Đã gửi {job["succeeded"]}/{job["total"]} thông báo; {retryable} thư lỗi chưa được đặt lịch xóa. Mở chi tiết đợt thu hồi rồi bấm "Gửi lại thư lỗi".'} if partial else None
         return {**job, 'errors': errors, 'warning': warning}
 
     def run(self, job):

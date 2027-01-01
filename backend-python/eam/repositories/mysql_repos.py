@@ -3,6 +3,7 @@ Bản cài đặt Repository trên MySQL 8 (InnoDB). Mọi câu lệnh dùng tha
 MySqlRepos(pool) chạy mỗi lệnh trên một kết nối của pool; MySqlRepos(pool, conn) dùng một kết nối đang trong giao dịch.
 Kết quả là dict khóa camelCase; thời điểm là datetime UTC, cột DATE là chuỗi YYYY-MM-DD.
 """
+import re
 import threading
 from datetime import date, datetime, timezone
 
@@ -172,7 +173,8 @@ class MySqlRepos:
             p.append(f['status'])
         if f.get('q'):
             where.append('(a.student_id LIKE %s OR a.email_address LIKE %s OR s.full_name LIKE %s)')
-            p += [f"%{f['q']}%"] * 3
+            needle = re.sub(r'([\\%_])', r'\\\1', f['q'])  # %, _ trong ô tìm là ký tự thường, không phải ký tự đại diện của LIKE
+            p += [f'%{needle}%'] * 3
         clause = ('WHERE ' + ' AND '.join(where)) if where else ''
         return self.q(f'{ACC} {clause} ORDER BY a.email_id DESC LIMIT %s', p + [f.get('limit', 200)])
 

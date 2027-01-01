@@ -5,7 +5,9 @@ import { ErrorBox } from '../components.jsx';
 
 const JOB_VI = { CREATE_ACCOUNTS: 'Khởi tạo tài khoản', PRESERVE_ACCOUNTS: 'Bảo lưu tài khoản', SEND_NOTICES: 'Gửi thông báo PL.01', DELETE_ACCOUNTS: 'Xóa tài khoản đến hạn' };
 const JOB_STATUS_VI = { QUEUED: 'Đang chờ', RUNNING: 'Đang chạy' };
-const LINK_OF = { CREATE: '/create', PRESERVE: '/preserve', REVOKE: '/revocations' };
+const WIZARD_OF = { CREATE: '/create', PRESERVE: '/preserve', REVOKE: '/revoke' };
+/** Đợt mới kiểm tra: mở lại bản xem trước để xác nhận tiếp; đợt đã xác nhận: xem đợt thu hồi hoặc hồ sơ công việc. */
+const linkOf = (b) => (b.status === 'VALIDATED' ? `${WIZARD_OF[b.processType]}?batch=${b.batchId}` : b.processType === 'REVOKE' ? `/revocations/${b.batchId}` : '/records');
 
 /** Tổng quan: thống kê tài khoản theo trạng thái, tác vụ đang chạy, cảnh báo xóa lỗi (E-DELETE) và lịch sử gần đây. */
 export default function Dashboard() {
@@ -47,7 +49,7 @@ export default function Dashboard() {
           {!data.activeJobs.length && <tr><td colSpan="4" className="muted">Không có tác vụ nào đang chạy.</td></tr>}</tbody></table>
       <h2>Lịch sử gần đây</h2>
       <table><thead><tr><th>Đợt</th><th>Quy trình</th><th>Tải lên lúc</th><th>Số dòng</th><th>Trạng thái</th></tr></thead>
-        <tbody>{data.recentBatches.map((b) => <tr key={b.batchId}><td>#{b.batchId}</td><td><Link to={b.processType === 'REVOKE' ? `/revocations/${b.batchId}` : LINK_OF[b.processType]}>{TYPE_VI[b.processType]}</Link></td><td>{fmt(b.uploadedAt)}</td><td>{b.total}</td><td>{BATCH_VI[b.status]}</td></tr>)}
+        <tbody>{data.recentBatches.map((b) => <tr key={b.batchId}><td>#{b.batchId}</td><td><Link to={linkOf(b)}>{TYPE_VI[b.processType]}</Link></td><td>{fmt(b.uploadedAt)}</td><td>{b.total}</td><td>{BATCH_VI[b.status]}</td></tr>)}
           {!data.recentBatches.length && <tr><td colSpan="5" className="muted">Chưa có đợt xử lý nào.</td></tr>}</tbody></table>
     </section>
   );

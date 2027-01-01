@@ -89,3 +89,15 @@ def test_tc14_du_lieu_bat_dau_bang_dau_bang_khong_thanh_cong_thuc(env):
     record = env.repos.find_record_by_batch(p['batchId'])
     cell = load_workbook(io.BytesIO(env.services.work_records.export(record['recordId']))).active['C2']
     assert cell.data_type == 's' and cell.value.startswith('=HYPERLINK')
+
+
+def test_dang_nhap_thieu_mat_khau_van_ghi_nhat_ky(env):
+    r = env.app.test_client().post(f'{API}/auth/login', json={'email': 'canbo@daihocyhanoi.edu.vn', 'password': ''})
+    assert r.status_code == 401 and env.repos.s['audit'][-1]['action'] == 'LOGIN_FAILED'
+
+
+def test_tc14_tep_xuat_dung_nhan_tieng_viet(env):
+    record = env.repos.find_record_by_batch(create_accounts(env, 1))
+    ws = load_workbook(io.BytesIO(env.services.work_records.export(record['recordId']))).active
+    row = dict(zip([c.value for c in ws[1]], [c.value for c in ws[2]], strict=True))
+    assert (row['Thao tác'], row['Kết quả']) == ('Khởi tạo tài khoản', 'Thành công')

@@ -133,3 +133,9 @@ def test_nguoi_xu_ly_trong_ho_so(ctx):
     rec = repos.find_record_by_batch(p['batchId'])
     assert rec['uploadedByName'] == 'Cán bộ Thử' and rec['confirmedByName'] == 'Trần Thị Mới'
     assert repos.list_records({})[0]['confirmedByName'] == 'Trần Thị Mới'
+
+
+def test_tim_kiem_coi_ky_tu_dai_dien_la_chu_thuong(ctx):
+    _, repos, _ = ctx
+    assert repos.search_accounts({'q': '@daihocyhanoi'})
+    assert repos.search_accounts({'q': '%'}) == [] and repos.search_accounts({'q': '_'}) == []

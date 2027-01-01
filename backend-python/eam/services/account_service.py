@@ -1,4 +1,5 @@
 from ..errors import AppError
+from ..integration.email_system_gateway import AddressTaken
 from ..logger import noop_log
 from ..util.dates import utcnow
 from ..util.vn import generate_address
@@ -48,12 +49,23 @@ class AccountService:
                 self._finish_row(job, batch['batchId'], record_id, row, outcome)
         self.repos.update_batch(batch['batchId'], {'status': 'COMPLETED'})
 
+    def _open_mailbox(self, row, sid):
+        """Sinh địa chỉ và tạo hộp thư; địa chỉ đã thuộc người khác ở website hoặc ở hệ thống email thì thử địa chỉ kế tiếp (DR-02)."""
+        used = set()
+        while True:
+            address = generate_address(row['fullName'], row['academicYear'], lambda a: a in used or bool(self.repos.find_account_by_address(a)))
+            if not address or len(address) > MAX_LEN['email']:
+                return None
+            try:
+                # Mật khẩu ban đầu = mã sinh viên, hệ thống email bắt đổi ở lần đăng nhập đầu; website không lưu mật khẩu (DR-07)
+                self.gateway.create_account(address, row['fullName'], sid, sid)  # gọi hệ thống ngoài trước, ghi CSDL sau
+                return address
+            except AddressTaken:
+                used.add(address)
+
     def create_and_activate(self, job):
         """Mỗi dòng có đúng một kết quả: tài khoản ACTIVE mới hoặc dòng FAILED kèm lý do (QS-04).
         Mật khẩu ban đầu là mã sinh viên, được gửi sang hệ thống email (bắt đổi ở lần đăng nhập đầu); website không lưu mật khẩu này."""
-        def taken(addr):
-            return bool(self.repos.find_account_by_address(addr))
-
         def per_row(row, batch):
             sid = row['studentId']
             live = self.repos.find_live_account_by_student(sid)
@@ -68,11 +80,9 @@ class AccountService:
                 self.repos.update_student(sid, info)  # lần tạo trước bị lỗi hoặc tài khoản cũ đã xóa: lấy thông tin của danh sách mới nhất
             else:
                 self.repos.insert_student({'studentId': sid, **info})
-            address = generate_address(row['fullName'], row['academicYear'], taken)
-            if not address or len(address) > MAX_LEN['email']:
+            address = self._open_mailbox(row, sid)
+            if not address:
                 return {'ok': False, 'studentId': sid, 'action': 'CREATED', 'note': _reason('E-ROW', 'Không sinh được địa chỉ email từ họ tên.')}
-            # Mật khẩu ban đầu = mã sinh viên, hệ thống email bắt đổi ở lần đăng nhập đầu; website không lưu mật khẩu (DR-07)
-            self.gateway.create_account(address, row['fullName'], sid, sid)  # gọi hệ thống ngoài trước, ghi CSDL sau
 
             def apply(tx):
                 return tx.insert_account({'studentId': sid, 'emailAddress': address, 'status': 'ACTIVE', 'activatedAt': self.clock()})

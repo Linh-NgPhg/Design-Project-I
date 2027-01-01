@@ -71,7 +71,7 @@ tạo một CSDL thử mới, rồi `DB_NAME=email_mgmt_test python -m scripts.m
 Trường dùng **Microsoft 365** cho email sinh viên (bản ghi MX của `daihocyhanoi.edu.vn` trỏ về Exchange Online). Không có quyền truy cập hệ thống thật,
 nên `webmail_sim` **đóng vai hệ thống email của Trường** để chạy thử đầu cuối:
 
-- **Admin API** (`/admin-api`, Bearer `SCHOOL_API_TOKEN`): `PUT|GET|DELETE /accounts/{email}`, `POST /accounts/{email}/preserve`, `POST /messages`.
+- **Admin API** (`/admin-api`, Bearer `SCHOOL_API_TOKEN`): `PUT|GET|DELETE /accounts/{email}`, `POST /accounts/{email}/preserve`, `POST /messages`. Tạo tài khoản trên địa chỉ đang thuộc sinh viên khác trả 409, website tự thử địa chỉ kế tiếp.
   Website quản lý gọi bằng chính `EmailSystemAdapter` và `SchoolApiMailSender` (chế độ `EMAIL_MODE=school`), không cần sửa logic nghiệp vụ.
 - **Giao diện sinh viên** (http://localhost:8081): đăng nhập bằng email được cấp và mật khẩu ban đầu (mã sinh viên), bắt đổi mật khẩu lần đầu, hộp thư (thư chào mừng, thư PL.01), trang tài khoản.
 - **Trạng thái tác động lên đăng nhập:** Đang hoạt động / Chờ xóa → vào được (chờ xóa có cảnh báo PL.01); Bảo lưu → bị chặn (đã nhận PL.01 thì được vào lại để sao lưu); Đã xóa → "không tồn tại".
@@ -104,7 +104,7 @@ backend-python/eam/
                             RevocationService, DeletionScheduler, WorkRecordService, JobService/JobWorker
   repositories/             MySqlRepos (thật) và MemoryRepos (kiểm thử/demo) cùng hợp đồng
   integration/              IEmailSystemGateway: EmailSystemAdapter (thật) | MockEmailSystemAdapter;
-                            IMailSender: SmtpMailSender | MockMailSender; adapter_factory (EMAIL_MODE)
+                            IMailSender: SmtpMailSender | SchoolApiMailSender | MockMailSender; adapter_factory (EMAIL_MODE)
   server.py  worker.py      API (python -m eam.server) và worker (python -m eam.worker: hàng đợi job +
                             lập lịch xóa 01:00 hằng ngày giờ Việt Nam, chạy bù khi bỏ lỡ)
 backend-python/scripts/     migrate, seed_admin, make_samples, dev_memory, backup, e2e_check, mo_cong_khai

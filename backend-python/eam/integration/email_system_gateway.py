@@ -2,7 +2,8 @@
 Hợp đồng giao diện IEmailSystemGateway (Dependency Inversion): Service chỉ phụ thuộc vào hợp đồng này,
 không biết hệ thống email thật hay bản giả lập. Mọi bản cài đặt phải lũy đẳng:
  - create_account(email, full_name, student_id, initial_password) -> {'email': email}
-   (tạo lại tài khoản đã có không lỗi và không đổi mật khẩu; hệ thống email bắt đổi mật khẩu ở lần đăng nhập đầu)
+   (tạo lại tài khoản của chính sinh viên đó không lỗi; địa chỉ đang thuộc người khác thì ném AddressTaken;
+    hệ thống email bắt đổi mật khẩu ở lần đăng nhập đầu)
  - preserve_account(email) -> None
  - delete_account(email)   -> None                                     (xóa tài khoản không còn tồn tại không lỗi)
  - exists(email) -> bool
@@ -11,6 +12,10 @@ Lỗi kết nối phải ném AppError('E-EMAIL-SYSTEM').
 from typing import Protocol
 
 METHODS = ['create_account', 'preserve_account', 'delete_account', 'exists']
+
+
+class AddressTaken(Exception):
+    """Địa chỉ đã thuộc một người khác trên hệ thống email (ví dụ tài khoản có từ trước khi dùng website)."""
 
 
 class IEmailSystemGateway(Protocol):

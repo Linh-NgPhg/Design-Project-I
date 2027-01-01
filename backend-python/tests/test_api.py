@@ -1,3 +1,4 @@
+import json
 from urllib.parse import unquote
 
 import bcrypt
@@ -7,7 +8,7 @@ from eam.config import load
 from eam.errors import AppError
 from eam.integration.adapter_factory import create_gateway
 from eam.integration.email_system_adapter import EmailSystemAdapter
-from eam.integration.email_system_gateway import assert_gateway
+from eam.integration.email_system_gateway import AddressTaken, assert_gateway
 from eam.integration.mock_email_system_adapter import MockEmailSystemAdapter
 from tests.helpers import API, M01, M02, create_accounts, emails_of, login_client, make_xlsx, setup, student, subset, upload
 
@@ -23,7 +24,7 @@ class TestXacThucVaPhanQuyen:  # NF-02, QS-05
         assert bad.json['error']['message'] == unknown.json['error']['message']
         assert c.post(f'{API}/auth/login', json={}).status_code == 401
         login_client(env.app)
-        assert [a['action'] for a in env.repos.s['audit']] == ['LOGIN_FAILED', 'LOGIN_FAILED', 'LOGIN_SUCCESS']
+        assert [a['action'] for a in env.repos.s['audit']] == ['LOGIN_FAILED'] * 3 + ['LOGIN_SUCCESS']  # kể cả lần bỏ trống (QS-05)
 
     def test_tc17_chua_dang_nhap_401(self):
         env = setup()
@@ -133,18 +134,17 @@ class TestLuong3BuocQuaRest:
 
 
 def fake_school():
-    accounts = set()
+    accounts = {}
 
     def fetch_impl(url, method, headers, body):
         email = unquote(url.split('/accounts/')[1].split('/')[0])
         if '/preserve' in url:
             return 200 if email in accounts else 404
         if method == 'PUT':
-            accounts.add(email)
-            return 201
+            return 201 if accounts.setdefault(email, json.loads(body)['studentId']) == json.loads(body)['studentId'] else 409
         if method == 'DELETE':
             had = email in accounts
-            accounts.discard(email)
+            accounts.pop(email, None)
             return 204 if had else 404
         return 200 if email in accounts else 404
 
@@ -159,6 +159,8 @@ class TestHopDongGateway:  # QS-07
         e = 'a.nv24@daihocyhanoi.edu.vn'
         g.create_account(e, 'A', '1')
         g.create_account(e, 'A', '1')
+        with pytest.raises(AddressTaken):
+            g.create_account(e, 'B', '2')  # địa chỉ của người khác: không được nhận nhầm là đã tạo xong
         assert g.exists(e) is True
         g.preserve_account(e)
         g.delete_account(e)

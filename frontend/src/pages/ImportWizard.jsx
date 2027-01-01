@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, TYPE_VI } from '../api.js';
 import { ErrorBox, FileInput, JobProgress } from '../components.jsx';
 
@@ -15,6 +15,15 @@ export default function ImportWizard({ type }) {
   const [decisionNo, setNo] = useState(''); const [decisionDate, setDate] = useState('');
   const [preview, setPreview] = useState(null); const [onlyErrors, setOnlyErrors] = useState(false);
   const [err, setErr] = useState(null); const [busy, setBusy] = useState(false); const [result, setResult] = useState(null);
+
+  const [params, setParams] = useSearchParams(); const batch = params.get('batch'); // ?batch=...: mở lại danh sách đã kiểm tra nhưng chưa xác nhận
+  useEffect(() => {
+    if (!batch) return;
+    api.get(`/imports/${batch}`).then((p) => {
+      if (p.type !== type || p.status !== 'VALIDATED') setErr({ message: 'Danh sách này không còn chờ xác nhận. Hãy chọn tệp mới, hoặc xem kết quả ở mục Hồ sơ công việc.' });
+      else { setPreview(p); setStep(2); }
+    }).catch(setErr);
+  }, [batch]);
 
   async function upload(e) {
     e.preventDefault(); setErr(null);
@@ -47,7 +56,7 @@ export default function ImportWizard({ type }) {
       setResult(out); setStep(3); if (!out.jobId) setFinished(true);
     } catch (x) { setErr(x); } finally { setBusy(false); }
   }
-  const restart = () => { setStep(1); setFile(null); setDecision(null); setPreview(null); setResult(null); setFinished(false); setErr(null); setOnlyErrors(false); };
+  const restart = () => { setStep(1); setFile(null); setDecision(null); setPreview(null); setResult(null); setFinished(false); setErr(null); setOnlyErrors(false); setParams({}, { replace: true }); };
   const pages = preview ? Math.max(1, Math.ceil((onlyErrors ? preview.errorCount : preview.total) / preview.pageSize)) : 1;
 
   return (

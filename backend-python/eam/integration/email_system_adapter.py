@@ -4,6 +4,7 @@ import urllib.request
 from urllib.parse import quote
 
 from ..errors import AppError
+from .email_system_gateway import AddressTaken
 
 
 def urllib_fetch(url, method, headers, body, timeout=15):
@@ -48,7 +49,8 @@ class EmailSystemAdapter:
 
     def create_account(self, email, full_name, student_id, initial_password=None):
         body = {'fullName': full_name, 'studentId': student_id, 'initialPassword': initial_password, 'forceChangePassword': True}
-        self._call('PUT', self._path(email), body)  # PUT: lũy đẳng
+        if self._call('PUT', self._path(email), body, (200, 201, 204, 409)) == 409:  # PUT: lũy đẳng; 409: địa chỉ thuộc người khác
+            raise AddressTaken(email)
         return {'email': email}
 
     def preserve_account(self, email):

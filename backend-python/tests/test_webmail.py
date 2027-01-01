@@ -157,3 +157,14 @@ def test_bao_luu_roi_thu_hoi_van_doc_duoc_pl01(world):
     env.services.worker.drain()
     c, r = login(webmail, email, pw)
     assert r.status_code == 302 and 'Chờ xóa' in c.get('/tai-khoan').get_data(as_text=True)
+
+
+def test_dia_chi_da_co_tren_he_thong_email_thi_cap_dia_chi_khac(world):
+    """Hộp thư có từ trước khi dùng website: sinh viên mới trùng tên phải nhận địa chỉ kế tiếp, không dùng chung hộp thư (DR-02)."""
+    env, webmail = world
+    env.gateway.create_account('an.nv24@daihocyhanoi.edu.vn', 'Nguyễn Văn An', '20239999', '20239999')
+    b = create_accounts(env, 1, [[1, '20240001', 'Nguyễn Văn An', '001099000001', '2024-2030', '']])
+    (email, pw), = creds(env, b).items()
+    assert email != 'an.nv24@daihocyhanoi.edu.vn'
+    assert login(webmail, email, pw)[1].headers['Location'].endswith('/doi-mat-khau')
+    assert login(webmail, 'an.nv24@daihocyhanoi.edu.vn', '20239999')[1].status_code == 302  # chủ cũ không bị ảnh hưởng

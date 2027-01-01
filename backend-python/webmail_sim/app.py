@@ -74,10 +74,12 @@ def create_app(store: MailStore, api_token: str, secret_key: str | None = None):
             return jsonify({'error': 'domain'}), 422
         body = request.get_json(silent=True) or {}
         user = store.get_user(email)
+        if user and user['student_id'] != body.get('studentId'):
+            return jsonify({'error': 'address_taken'}), 409  # địa chỉ thuộc người khác
         if user:
             # Lũy đẳng: gọi lại cho sinh viên CHƯA đăng nhập lần nào thì nhận mật khẩu ban đầu mới nhất (worker gửi lại sau khi bị dừng giữa chừng);
             # sinh viên đã tự đổi mật khẩu thì giữ nguyên.
-            if body.get('initialPassword') and user['must_change_password'] and user['student_id'] == body.get('studentId'):
+            if body.get('initialPassword') and user['must_change_password']:
                 store.set_initial_password(email, _hash(body['initialPassword']))
             return jsonify({'email': email, 'created': False}), 200
         password = body.get('initialPassword') or secrets.token_urlsafe(9)

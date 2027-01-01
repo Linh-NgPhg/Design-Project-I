@@ -1,4 +1,5 @@
 from ..errors import AppError
+from .email_system_gateway import AddressTaken
 
 
 class MockEmailSystemAdapter:
@@ -17,6 +18,8 @@ class MockEmailSystemAdapter:
     def create_account(self, email, full_name, student_id, initial_password=None):
         self.calls.append(('create', email))
         self._check(email)
+        if email in self.accounts and self.accounts[email]['studentId'] != student_id:
+            raise AddressTaken(email)
         if email not in self.accounts:
             self.accounts[email] = {'fullName': full_name, 'studentId': student_id, 'state': 'ACTIVE'}
         return {'email': email}

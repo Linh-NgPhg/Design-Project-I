@@ -131,6 +131,11 @@ def _header(ws, columns):
         cell.font = Font(bold=True)
 
 
+# Nhãn tiếng Việt trong tệp xuất, trùng với nhãn trên giao diện (frontend/src/api.js)
+ACTION_VI = {'CREATED': 'Khởi tạo tài khoản', 'PRESERVED': 'Bảo lưu', 'NOTICE_SENT': 'Gửi thông báo PL.01', 'DELETED': 'Xóa tài khoản'}
+RESULT_VI = {'SUCCESS': 'Thành công', 'FAILED': 'Thất bại'}
+
+
 def write_record(process_type, details, handled_by=''):
     """Tạo tệp Excel xuất hồ sơ theo cột mẫu M.01 (CREATE) hoặc M.02 (PRESERVE/REVOKE) kèm thao tác, kết quả và người xử lý."""
     wb = Workbook()
@@ -138,15 +143,16 @@ def write_record(process_type, details, handled_by=''):
     ws.title = 'Hồ sơ'
     m01 = process_type == 'CREATE'
     if m01:
-        _header(ws, [('STT', 6), ('Mã sinh viên', 16), ('Họ và tên', 28), ('CCCD', 16), ('Niên khóa', 14), ('Số điện thoại', 16), ('Email', 34), ('Thao tác', 14), ('Kết quả', 10), ('Ghi chú', 40), ('Người xử lý', 26)])
+        _header(ws, [('STT', 6), ('Mã sinh viên', 16), ('Họ và tên', 28), ('CCCD', 16), ('Niên khóa', 14), ('Số điện thoại', 16), ('Email', 34), ('Thao tác', 22), ('Kết quả', 12), ('Ghi chú', 40), ('Người xử lý', 26)])
     else:
-        _header(ws, [('STT', 6), ('Mã sinh viên', 16), ('Họ và tên', 28), ('Email', 34), ('Niên khóa', 14), ('Thao tác', 14), ('Kết quả', 10), ('Ghi chú', 40), ('Người xử lý', 26)])
+        _header(ws, [('STT', 6), ('Mã sinh viên', 16), ('Họ và tên', 28), ('Email', 34), ('Niên khóa', 14), ('Thao tác', 22), ('Kết quả', 12), ('Ghi chú', 40), ('Người xử lý', 26)])
     for i, d in enumerate(details, start=1):
+        action, result = ACTION_VI[d['action']], RESULT_VI[d['result']]
         if m01:
             ws.append([i, d.get('studentId'), d.get('fullName'), d.get('cccd'), d.get('academicYear'), d.get('phone') or '', d.get('emailAddress') or '',
-                       d.get('action'), d.get('result'), d.get('note') or '', handled_by])
+                       action, result, d.get('note') or '', handled_by])
         else:
-            ws.append([i, d.get('studentId'), d.get('fullName'), d.get('emailAddress') or '', d.get('academicYear'), d.get('action'), d.get('result'), d.get('note') or '', handled_by])
+            ws.append([i, d.get('studentId'), d.get('fullName'), d.get('emailAddress') or '', d.get('academicYear'), action, result, d.get('note') or '', handled_by])
     return _save(wb)
 
 
@@ -164,7 +170,7 @@ def write_credentials(rows):
     """Danh sách tài khoản vừa khởi tạo kèm mật khẩu ban đầu (theo cột mẫu M.01: Email, Password) để giao sinh viên."""
     wb = Workbook()
     ws = wb.active
-    ws.title = 'Tai khoan'
+    ws.title = 'Tài khoản'
     _header(ws, [('STT', 6), ('Mã sinh viên', 14), ('Họ và tên', 26), ('Niên khóa', 12), ('Email', 34), ('Mật khẩu ban đầu', 18)])
     for i, r in enumerate(rows, 1):
         ws.append([i, r['studentId'], r['fullName'], r['academicYear'], r['emailAddress'], r['initialPassword']])

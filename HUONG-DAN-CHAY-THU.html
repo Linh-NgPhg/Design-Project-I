@@ -224,24 +224,9 @@
   <div class="step" data-id="5.5"><input type="checkbox"><div class="title">5.5. Xem Quyết định</div>
     <div class="row"><span class="lbl">Làm</span>Với hồ sơ bảo lưu, mở Quyết định.</div>
     <div class="row"><span class="lbl ok">Kết quả đúng</span>Mở hoặc tải được file PDF đã đính kèm.</div></div>
-</section>
-
-<section data-part="5B">
-  <h2>5B. Quản lý cán bộ và đổi mật khẩu <small></small></h2>
-  <p class="muted">Dùng cửa sổ ẩn danh để đăng nhập cán bộ mới, giữ cửa sổ thường cho quản trị viên.</p>
-  <div class="step" data-id="5B.1"><input type="checkbox"><div class="title">5B.1. Thêm cán bộ</div>
-    <div class="row"><span class="lbl">Làm</span>Vào menu <b>Cán bộ</b>, nhập họ tên <code>Trần Thị Thử</code>, email <code>thu@daihocyhanoi.edu.vn</code>, bấm <b>Thêm cán bộ</b>.</div>
-    <div class="row"><span class="lbl ok">Kết quả đúng</span>Hiện <b>mật khẩu tạm</b> (chỉ một lần), danh sách có thêm một dòng "chưa đổi mật khẩu tạm". Chép lại mật khẩu này.</div></div>
-  <div class="step" data-id="5B.2"><input type="checkbox"><div class="title">5B.2. Đăng nhập lần đầu phải đổi mật khẩu</div>
-    <div class="row"><span class="lbl">Làm</span>Ở cửa sổ ẩn danh mở <code>http://localhost:8080</code>, đăng nhập bằng email và mật khẩu tạm, đặt mật khẩu mới <code>MatKhau2026</code>.</div>
-    <div class="row"><span class="lbl ok">Kết quả đúng</span>Chưa đổi thì không vào được trang nào khác. Đổi xong vào Tổng quan; menu <b>không có</b> mục Cán bộ.</div></div>
-  <div class="step" data-id="5B.3"><input type="checkbox"><div class="title">5B.3. Người xử lý trong hồ sơ</div>
+  <div class="step" data-id="5.6"><input type="checkbox"><div class="title">5.6. Người xử lý trong hồ sơ</div>
     <div class="row"><span class="lbl">Làm</span>Vào <b>Hồ sơ công việc</b>, bấm <b>Chi tiết</b> ở một hồ sơ.</div>
     <div class="row"><span class="lbl ok">Kết quả đúng</span>Bảng có cột <b>Người xử lý</b>; chi tiết ghi người tải, người xác nhận và thời điểm. Tệp Excel xuất ra có cột Người xử lý.</div></div>
-  <div class="step" data-id="5B.4"><input type="checkbox"><div class="title">5B.4. Khóa cán bộ</div>
-    <div class="row"><span class="lbl">Làm</span>Ở cửa sổ quản trị viên, bấm <b>Khóa</b> ở dòng Trần Thị Thử, chọn OK. Sang cửa sổ ẩn danh bấm một menu bất kỳ.</div>
-    <div class="row"><span class="lbl ok">Kết quả đúng</span>Cán bộ bị khóa bị đưa về trang đăng nhập và không đăng nhập lại được.</div></div>
-  <div class="note">Đổi mật khẩu của chính mình ở góc phải trên cùng. Nếu đổi mật khẩu của <code>canbo@daihocyhanoi.edu.vn</code> thì hãy nhớ mật khẩu mới; kiểm tra tự động ở mục 7 cần mật khẩu mặc định.</div>
 </section>
 
 <section data-part="6">
@@ -261,7 +246,7 @@
 .venv\Scripts\python scripts\e2e_check.py</pre>
   <ul>
     <li><code>pytest</code>: kết quả đúng là không có bài nào lỗi.</li>
-    <li><code>e2e_check.py</code>: cần hệ thống đang chạy, kết quả đúng là <code>43 đạt, 0 lỗi</code>. Lệnh này tạo dữ liệu thử <code>E2E…</code>, nên chạy xong hãy làm sạch như mục 0.1 trước khi demo.</li>
+    <li><code>e2e_check.py</code>: cần hệ thống đang chạy, kết quả đúng là <code>39 đạt, 0 lỗi</code>. Lệnh này tạo dữ liệu thử <code>E2E…</code>, nên chạy xong hãy làm sạch như mục 0.1 trước khi demo.</li>
   </ul>
   <p class="muted">Nếu một bước không đúng như mô tả, ghi lại số bước và chụp màn hình. Xem log bằng <code>docker compose -p eam logs api</code> hoặc <code>docker compose -p eam logs worker</code>.</p>
 </section>

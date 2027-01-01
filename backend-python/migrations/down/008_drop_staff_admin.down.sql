@@ -1,0 +1,4 @@
+ALTER TABLE admin_staff
+  ADD COLUMN is_admin BOOLEAN NOT NULL DEFAULT FALSE,
+  ADD COLUMN must_change_password BOOLEAN NOT NULL DEFAULT FALSE;
+UPDATE admin_staff SET is_admin = TRUE ORDER BY staff_id LIMIT 1;

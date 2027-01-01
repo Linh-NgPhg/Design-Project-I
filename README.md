@@ -107,13 +107,13 @@ backend-python/eam/
   server.py  worker.py      API (python -m eam.server) và worker (python -m eam.worker: hàng đợi job +
                             lập lịch xóa 01:00 hằng ngày giờ Việt Nam, chạy bù khi bỏ lỡ)
 backend-python/scripts/     migrate, seed_admin, make_samples, dev_memory, backup, e2e_check, mo_cong_khai
-backend-python/migrations/  001_schema.sql, 002_triggers.sql, 003–007 (bổ sung), down/, grants.sql
+backend-python/migrations/  001_schema.sql, 002_triggers.sql, 003–008 (bổ sung), down/, grants.sql
 backend-python/tests/       pytest
 frontend/src/pages/         Đăng nhập, Tổng quan, luồng 3 bước (Khởi tạo/Bảo lưu/Thu hồi), Thu hồi, Tài khoản, Hồ sơ
 ```
 
 ## API (tiền tố `/api/v1`)
-`POST /auth/login|logout|change-password`, `GET /auth/me`; `GET|POST /staff`, `PATCH /staff/{id}`, `POST /staff/{id}/reset-password` (chỉ quản trị viên); `POST /imports`, `GET /imports/{id}`, `POST /imports/{id}/confirm`, `GET /imports/{id}/credentials` (danh sách tài khoản kèm mật khẩu ban đầu, ghi nhật ký);
+`POST /auth/login|logout`, `GET /auth/me`; `POST /imports`, `GET /imports/{id}`, `POST /imports/{id}/confirm`, `GET /imports/{id}/credentials` (danh sách tài khoản kèm mật khẩu ban đầu, ghi nhật ký);
 `GET /revocations[/{id}]`, `POST /revocations/{id}/notifications[/retry]`; `GET /jobs/{id}`;
 `GET /accounts[/{id}]`; `GET /dashboard` (màn hình Tổng quan); `GET /metrics` (dạng Prometheus, cần đăng nhập); `GET /work-records[/{id}[/export|/decision]]`; `GET /templates/{CREATE|PRESERVE|REVOKE}`.
 Lỗi trả dạng `{ "error": { "code": "E-…", "message": "…" } }` theo danh mục lỗi của báo cáo.
@@ -129,8 +129,7 @@ Xem `.env.example`. Hai chế độ email: `EMAIL_MODE=mock` (giả lập trong 
 
 ## Vận hành
 - **Giờ:** CSDL lưu thời điểm theo UTC; mọi ngày nghiệp vụ (ngày dự kiến xóa, hạn lưu, bộ lọc theo ngày, lịch 01:00) tính theo giờ Việt Nam.
-- **Cán bộ:** quản trị viên thêm, khóa, cấp quyền và cấp lại mật khẩu ở menu **Cán bộ**. Mật khẩu tạm chỉ hiện một lần và phải đổi khi đăng nhập.
-  Không có chức năng xóa vì hồ sơ và nhật ký phải lưu 5 năm. Mất hết quyền quản trị thì chạy `python -m scripts.seed_admin --reset` (với `ADMIN_EMAIL`, `ADMIN_PASSWORD`).
+- **Cán bộ:** website dùng một tài khoản cán bộ, tạo bằng `python -m scripts.seed_admin` (với `ADMIN_EMAIL`, `ADMIN_PASSWORD`); thêm `--reset` để đặt lại mật khẩu.
 - **Worker:** mỗi thời điểm chỉ một worker chạy (khóa `GET_LOCK` của MySQL). Worker dừng đột ngột thì worker khởi động sau tự chạy tiếp tác vụ dang dở,
   không tạo trùng tài khoản. Trường hợp duy nhất có thể lặp: tắt đúng lúc vừa gửi xong một thư mà chưa kịp ghi kết quả thì thư đó được gửi lại.
 - **Log JSON** có `ts, level, event, batchId, jobId, reason`; không ghi CCCD và mật khẩu.

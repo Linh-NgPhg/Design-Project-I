@@ -6,22 +6,15 @@ from ..middleware.auth import require_auth
 
 def routes(services, c, sessions):
     r = Blueprint('api', __name__)
-    guards = {True: require_auth(services.repos, sessions), 'admin': require_auth(services.repos, sessions, admin=True),
-              'temporary': require_auth(services.repos, sessions, allow_temporary_password=True), False: lambda view: view}
+    guard = require_auth(services.repos, sessions)
 
     def add(rule, method, name, protected=True):
-        r.add_url_rule(rule, endpoint=name, view_func=guards[protected](c[name]), methods=[method])
+        r.add_url_rule(rule, endpoint=name, view_func=guard(c[name]) if protected else c[name], methods=[method])
 
     r.add_url_rule('/health', endpoint='health', view_func=lambda: jsonify({'status': 'ok'}), methods=['GET'])
     add('/auth/login', 'POST', 'login', protected=False)
     add('/auth/logout', 'POST', 'logout', protected=False)
-    add('/auth/me', 'GET', 'me', protected='temporary')
-    add('/auth/change-password', 'POST', 'change_password', protected='temporary')
-
-    add('/staff', 'GET', 'staff_list', protected='admin')
-    add('/staff', 'POST', 'staff_create', protected='admin')
-    add('/staff/<staff_id>', 'PATCH', 'staff_update', protected='admin')
-    add('/staff/<staff_id>/reset-password', 'POST', 'staff_reset_password', protected='admin')
+    add('/auth/me', 'GET', 'me')
 
     add('/dashboard', 'GET', 'dashboard')
     add('/templates/<type>', 'GET', 'template')

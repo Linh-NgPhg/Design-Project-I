@@ -61,19 +61,12 @@ class MemoryRepos:
     def create_staff(self, st):
         if any(x['email'] == st['email'] for x in self.s['staff']):
             raise ValueError('UNIQUE email')
-        r = {'staffId': self._id('staff'), 'email': st['email'], 'passwordHash': st['passwordHash'], 'fullName': st['fullName'], 'isActive': st.get('isActive', True),
-             'isAdmin': st.get('isAdmin', False), 'mustChangePassword': st.get('mustChangePassword', False)}
+        r = {'staffId': self._id('staff'), 'email': st['email'], 'passwordHash': st['passwordHash'], 'fullName': st['fullName'], 'isActive': st.get('isActive', True)}
         self.s['staff'].append(r)
         return r['staffId']
 
-    def list_staff(self):
-        return [dict(x) for x in self.s['staff']]
-
     def update_staff(self, staff_id, patch):
         self.find_staff_by_id(staff_id).update(patch)
-
-    def lock_active_admin_ids(self):
-        return [x['staffId'] for x in self.s['staff'] if x['isAdmin'] and x['isActive']]
 
     def add_audit(self, a):
         self.s['audit'].append({'logId': self._id('audit'), 'staffId': a.get('staffId'), 'action': a['action'], 'target': a.get('target'), 'ip': a.get('ip') or '', 'createdAt': utcnow()})

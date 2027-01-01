@@ -47,7 +47,7 @@ def setup(repos=None, max_upload_bytes=None, frontend_dist=None, gateway=None, m
     cfg.max_upload_bytes = max_upload_bytes or 1024 * 1024
     clock = SimpleNamespace(now=datetime(2026, 12, 1, 9, 0, tzinfo=UTC))
     services = build_services(repos, gateway, mailer, cfg, clock=lambda: clock.now)
-    staff_id = repos.create_staff({'email': 'canbo@daihocyhanoi.edu.vn', 'passwordHash': services.auth.hash('Passw0rd!'), 'fullName': 'Cán bộ Thử', 'isAdmin': True})
+    staff_id = repos.create_staff({'email': 'canbo@daihocyhanoi.edu.vn', 'passwordHash': services.auth.hash('Passw0rd!'), 'fullName': 'Cán bộ Thử'})
     app = create_app(services, frontend_dist=frontend_dist or tempfile.mkdtemp(prefix='eam-nodist-') + '/none')
     return SimpleNamespace(repos=repos, gateway=gateway, mailer=mailer, cfg=cfg, clock=clock, services=services, app=app,
                            staff={'staffId': staff_id}, staff_id=staff_id)

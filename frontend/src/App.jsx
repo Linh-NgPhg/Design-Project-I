@@ -8,8 +8,6 @@ import Revocations from './pages/Revocations.jsx';
 import RevocationDetail from './pages/RevocationDetail.jsx';
 import Accounts from './pages/Accounts.jsx';
 import WorkRecords from './pages/WorkRecords.jsx';
-import Staff from './pages/Staff.jsx';
-import ChangePassword from './pages/ChangePassword.jsx';
 
 export default function App() {
   const [staff, setStaff] = useState(undefined); // undefined: đang kiểm tra phiên; null: chưa đăng nhập
@@ -23,7 +21,6 @@ export default function App() {
   if (staff === undefined) return <p className="center">Đang tải…</p>;
   if (!staff) return <Routes><Route path="*" element={<Login onLogin={(s) => { setStaff(s); nav('/'); }} />} /></Routes>;
   const logout = async () => { await api.post('/auth/logout'); setStaff(null); nav('/login'); };
-  if (staff.mustChangePassword) return <main><ChangePassword forced onChanged={(s) => { setStaff(s); nav('/'); }} onLogout={logout} /></main>;
   const link = ({ isActive }) => (isActive ? 'active' : '');
   return (
     <div className="shell">
@@ -36,9 +33,8 @@ export default function App() {
           <NavLink to="/revocations" className={link}>Thu hồi</NavLink>
           <NavLink to="/accounts" className={link}>Tài khoản</NavLink>
           <NavLink to="/records" className={link}>Hồ sơ công việc</NavLink>
-          {staff.isAdmin && <NavLink to="/staff" className={link}>Cán bộ</NavLink>}
         </nav>
-        <span className="who">{staff.fullName} · <NavLink to="/password">Đổi mật khẩu</NavLink> · <button className="link" onClick={logout}>Đăng xuất</button></span>
+        <span className="who">{staff.fullName} · <button className="link" onClick={logout}>Đăng xuất</button></span>
       </header>
       <main>
         <Routes>
@@ -50,8 +46,6 @@ export default function App() {
           <Route path="/revocations/:batchId" element={<RevocationDetail />} />
           <Route path="/accounts" element={<Accounts />} />
           <Route path="/records" element={<WorkRecords />} />
-          {staff.isAdmin && <Route path="/staff" element={<Staff me={staff} />} />}
-          <Route path="/password" element={<ChangePassword onChanged={setStaff} />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

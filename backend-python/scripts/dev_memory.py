@@ -35,7 +35,7 @@ def main():
 
     repos = MemoryRepos()
     services = build_services(repos, create_gateway(config), create_mail_sender(config), config, log=log)
-    repos.create_staff({'email': 'canbo@daihocyhanoi.edu.vn', 'passwordHash': services.auth.hash('Passw0rd!'), 'fullName': 'Cán bộ Demo', 'isAdmin': True})
+    repos.create_staff({'email': 'canbo@daihocyhanoi.edu.vn', 'passwordHash': services.auth.hash('Passw0rd!'), 'fullName': 'Cán bộ Demo'})
     services.worker.start()
     log('info', {'event': 'dev_memory_started', 'url': f'http://localhost:{config.port}', 'webmail': f'http://localhost:{webmail_port}'})
     serve(create_app(services, log=log), host='0.0.0.0', port=config.port, threads=8)

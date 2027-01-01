@@ -35,11 +35,6 @@ class SessionStore:
                 return None
             return entry[0]
 
-    def destroy_staff(self, staff_id):
-        """Thu hồi mọi phiên của một cán bộ (khi đổi mật khẩu, cấp lại mật khẩu hoặc bị khóa)."""
-        with self._lock:
-            self._data = {k: v for k, v in self._data.items() if v[0] != staff_id}
-
     def destroy(self, sid):
         with self._lock:
             self._data.pop(sid, None)

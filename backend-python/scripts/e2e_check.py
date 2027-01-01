@@ -178,17 +178,6 @@ check('tổng quan có số liệu', c == 200 and dash['accountsByStatus'].get('
 c, m = call('GET', '/metrics', raw=True)
 check('/metrics', c == 200 and b'jobs_total' in m, m[:200])
 
-print('7b. Cán bộ và mật khẩu')
-c, st = call('POST', '/staff', {'email': f'e2e{tag}@daihocyhanoi.edu.vn', 'fullName': 'Cán bộ E2E'})
-check('thêm cán bộ, nhận mật khẩu tạm', c == 201 and st.get('temporaryPassword'), st)
-staff2 = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
-call('POST', '/auth/login', {'email': st['email'], 'password': st['temporaryPassword']}, opener=staff2)
-check('mật khẩu tạm: chưa đổi thì bị chặn', 'E-PASSWORD-CHANGE' in json.dumps(call('GET', '/accounts', opener=staff2)[1]))
-c, r = call('POST', '/auth/change-password', {'currentPassword': st['temporaryPassword'], 'newPassword': 'MatKhau2026'}, opener=staff2)
-check('đổi mật khẩu xong dùng được, nhưng không quản lý được cán bộ', c == 200 and call('GET', '/accounts', opener=staff2)[0] == 200
-      and call('GET', '/staff', opener=staff2)[0] == 403, r)
-call('PATCH', f"/staff/{st['staffId']}", {'isActive': False})
-check('khóa cán bộ -> bị đăng xuất', call('GET', '/accounts', opener=staff2)[0] == 401)
 check('hồ sơ có tên người xử lý', bool(ritems and ritems[0].get('confirmedByName')))
 
 print('8. Webmail sinh viên mô phỏng')

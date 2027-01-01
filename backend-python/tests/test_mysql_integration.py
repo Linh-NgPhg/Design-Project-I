@@ -121,16 +121,12 @@ def test_chi_mot_worker_giu_khoa_va_chay_tiep_job_dang_do(ctx):
         other.release_worker_lease()
 
 
-def test_quan_ly_can_bo_va_nguoi_xu_ly(ctx):
+def test_nguoi_xu_ly_trong_ho_so(ctx):
     _, repos, env = ctx
-    out = env.services.staff.create(env.staff, 'moi@daihocyhanoi.edu.vn', 'Trần Thị Mới')
-    s = repos.find_staff_by_id(out['staffId'])
-    assert s['mustChangePassword'] is True and s['isAdmin'] is False and s['isActive'] is True
-    env.services.auth.change_password(s, out['temporaryPassword'], 'MatKhau2026')
-    assert env.services.auth.login('moi@daihocyhanoi.edu.vn', 'MatKhau2026')['mustChangePassword'] is False
-    assert env.services.staff.update(env.staff, out['staffId'], {'isActive': False})['isActive'] is False
+    staff_id = repos.create_staff({'email': 'moi@daihocyhanoi.edu.vn', 'passwordHash': 'x', 'fullName': 'Trần Thị Mới'})
+    assert repos.find_staff_by_id(staff_id)['isActive'] is True
     p = env.services.imports.validate(env.staff, xlsx_file(M01, [student(950)]), 'CREATE')
-    env.services.imports.confirm(p['batchId'], {'staffId': out['staffId']})
+    env.services.imports.confirm(p['batchId'], {'staffId': staff_id})
     env.services.worker.drain()
     acc, = env.services.accounts.initial_credentials(p['batchId'])          # không lưu mật khẩu: suy ra từ mã sinh viên (DR-07)
     assert acc['initialPassword'] == acc['studentId']

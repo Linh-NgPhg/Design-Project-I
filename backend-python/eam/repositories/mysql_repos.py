@@ -36,7 +36,7 @@ def _placeholders(n):
 ACC = """SELECT a.email_id emailId, a.student_id studentId, a.email_address emailAddress, a.status, a.activated_at activatedAt, a.notice_sent_at noticeSentAt,
   a.scheduled_deletion_date scheduledDeletionDate, a.deleted_at deletedAt, s.full_name fullName, s.cccd, s.academic_year academicYear, s.phone
   FROM email_account a JOIN student s ON s.student_id = a.student_id"""
-STAFF = 'SELECT staff_id staffId, email, password_hash passwordHash, full_name fullName, is_active isActive, is_admin isAdmin, must_change_password mustChangePassword FROM admin_staff'
+STAFF = 'SELECT staff_id staffId, email, password_hash passwordHash, full_name fullName, is_active isActive FROM admin_staff'
 STUDENT = 'SELECT student_id studentId, cccd, full_name fullName, academic_year academicYear, phone FROM student'
 BATCH = ('SELECT batch_id batchId, process_type processType, status, source_file_path sourceFilePath, decision_id decisionId, uploaded_by uploadedBy, '
          'uploaded_at uploadedAt, confirmed_by confirmedBy, confirmed_at confirmedAt FROM import_batch')
@@ -108,7 +108,7 @@ class MySqlRepos:
 
     # ---- staff, audit
     def _staff(self, r):
-        return {**r, **{k: bool(r[k]) for k in ('isActive', 'isAdmin', 'mustChangePassword')}} if r else None
+        return {**r, 'isActive': bool(r['isActive'])} if r else None
 
     def find_staff_by_email(self, email):
         return self._staff(self.one(f'{STAFF} WHERE email = %s', [email]))
@@ -117,19 +117,11 @@ class MySqlRepos:
         return self._staff(self.one(f'{STAFF} WHERE staff_id = %s', [staff_id]))
 
     def create_staff(self, st):
-        return self.insert('INSERT INTO admin_staff (email, password_hash, full_name, is_active, is_admin, must_change_password) VALUES (%s,%s,%s,%s,%s,%s)',
-                           [st['email'], st['passwordHash'], st['fullName'], st.get('isActive', True), st.get('isAdmin', False), st.get('mustChangePassword', False)])
-
-    def list_staff(self):
-        return [self._staff(r) for r in self.q(f'{STAFF} ORDER BY staff_id')]
+        return self.insert('INSERT INTO admin_staff (email, password_hash, full_name, is_active) VALUES (%s,%s,%s,%s)',
+                           [st['email'], st['passwordHash'], st['fullName'], st.get('isActive', True)])
 
     def update_staff(self, staff_id, patch):
-        self._update('admin_staff', 'staff_id', staff_id, patch, {'passwordHash': 'password_hash', 'isActive': 'is_active', 'isAdmin': 'is_admin',
-                                                                  'mustChangePassword': 'must_change_password'})
-
-    def lock_active_admin_ids(self):
-        """Khóa các dòng quản trị viên tới hết giao dịch."""
-        return [r['id'] for r in self.q('SELECT staff_id id FROM admin_staff WHERE is_admin AND is_active ORDER BY staff_id FOR UPDATE')]
+        self._update('admin_staff', 'staff_id', staff_id, patch, {'passwordHash': 'password_hash', 'isActive': 'is_active'})
 
     def add_audit(self, a):
         self._execute('INSERT INTO audit_log (staff_id, action, target, ip_address, created_at) VALUES (%s,%s,%s,%s,UTC_TIMESTAMP())',
